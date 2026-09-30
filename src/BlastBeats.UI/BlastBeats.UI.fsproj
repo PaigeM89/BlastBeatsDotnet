@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="SongList.fs" />
     <Compile Include="MainView.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

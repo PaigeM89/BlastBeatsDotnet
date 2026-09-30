@@ -3,8 +3,6 @@ namespace BlastBeats.UI
 open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Platform.Storage
-open Avalonia.Themes.Fluent
-open Avalonia.FuncUI.Hosts
 open Avalonia.Controls
 open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
@@ -61,7 +59,6 @@ module MainView =
                 // ]
             ]
 
-           
             Menu.create [
                 Menu.viewItems menuItems
             ]
@@ -103,6 +100,7 @@ module MainView =
         Component.create("footer", fun ctx ->
             let sd = ctx.usePassedRead sourceDir
             TextBlock.create [
+                TextBlock.horizontalAlignment HorizontalAlignment.Center
                 TextBlock.text $"Source Directory: %s{sd.Current}"
             ]
         )
@@ -123,7 +121,8 @@ module MainView =
                     ]
                     Border.create [
                         Border.dock Dock.Top
-                        Border.child (incrementButton())
+                        //Border.child (incrementButton())
+                        Border.child (SongList.view sourceDir)
                     ]
                     //incrementButton()
                     Border.create [
