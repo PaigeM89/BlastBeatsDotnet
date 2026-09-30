@@ -4,6 +4,8 @@ open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Platform.Storage
 open Avalonia.Controls
+open Avalonia.Controls.Templates
+open Avalonia.Styling
 open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
 open Avalonia.Layout
@@ -35,36 +37,12 @@ module SongList =
             let f() = loadSongsAsync() |> Async.StartImmediate
             ctx.useEffect(f, triggers)
 
-            Grid.create [
-                Grid.children [
-                    yield TextBlock.create [
-                        Grid.row 0
-                        Grid.column 0
-                        TextBlock.text "Title"
-                        TextBlock.margin 2.0
+            TableView.create [
+                TableView.dataItems songs.Current
+                TableView.columns [
+                    TableViewColumn.create [
+                        TableViewColumn.header "Path"
                     ]
-
-                    if isLoading.Current
-                    then
-                        yield TextBlock.create [
-                            Grid.row 1
-                            Grid.column 0
-                            TextBlock.text "Loading..."
-                            TextBlock.margin 2.0
-                        ]
-                    else
-                        yield! 
-                            songs.Current
-                            |> List.mapi (fun i song ->
-                                TextBlock.create [
-                                    Grid.row (1 + i)
-                                    Grid.column 0
-                                    TextBlock.text song
-                                    TextBlock.margin 2.0
-                                ]
-                            )
-                            |> List.map (fun x -> x :> Types.IView)
-                            |> Seq.ofList
                 ]
             ]
         )
