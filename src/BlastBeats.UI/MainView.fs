@@ -99,36 +99,43 @@ module MainView =
     let footer (sourceDir : IReadable<string>) =
         Component.create("footer", fun ctx ->
             let sd = ctx.usePassedRead sourceDir
-            TextBlock.create [
-                TextBlock.horizontalAlignment HorizontalAlignment.Center
-                TextBlock.text $"Source Directory: %s{sd.Current}"
+
+            Border.create [
+                Border.background "SlateGray"
+                Border.height 40.0
+                Border.child (
+                    TextBlock.create [
+                        TextBlock.horizontalAlignment HorizontalAlignment.Center
+                        TextBlock.text $"Source Directory: %s{sd.Current}"
+                    ]
+                )
             ]
         )
+
 
     let view () =
         Component(fun ctx ->
             let sourceDir = ctx.useState ""
-
-            printfn "Source dir is %s" sourceDir.Current
+            let currentlyPlayingSongPath = ctx.useState ""
 
             DockPanel.create [
                 DockPanel.children [
-                    //fileHeader sourceDir
                     Border.create [
                         Border.dock Dock.Top
                         Border.minWidth 50
                         Border.child (fileHeader sourceDir)
                     ]
                     Border.create [
-                        Border.dock Dock.Top
-                        //Border.child (incrementButton())
-                        Border.child (SongList.view sourceDir)
+                        Border.dock Dock.Bottom
+                        Border.child (footer sourceDir)
                     ]
-                    //incrementButton()
+                    Border.create [
+                        Border.dock Dock.Top
+                        Border.child (SongPlayer.view currentlyPlayingSongPath)
+                    ]
                     Border.create [
                         Border.dock Dock.Bottom
-                        Border.minWidth 50
-                        Border.child (footer sourceDir)
+                        Border.child (SongList.view sourceDir currentlyPlayingSongPath)
                     ]
                 ]
             ]

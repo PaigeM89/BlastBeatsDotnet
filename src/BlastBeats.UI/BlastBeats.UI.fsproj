@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="SongList.fs" />
+    <Compile Include="SongPlayer.fs" />
     <Compile Include="MainView.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

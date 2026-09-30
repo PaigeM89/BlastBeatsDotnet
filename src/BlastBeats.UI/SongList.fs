@@ -17,11 +17,12 @@ module SongList =
     open System.IO
     open Avalonia.Threading
 
-    let view (sourceDir : IReadable<string>) =
+    let view (sourceDir : IReadable<string>) (selectedSongPath : IWritable<string>) =
         Component.create("songList", fun ctx ->
             let isLoading = ctx.useState false
             let songs = ctx.useState [||]
             let sourceDir = ctx.usePassedRead sourceDir
+            let setSelectedSongPath = ctx.usePassed selectedSongPath
 
             let loadSongDataAsync() = async {
                 isLoading.Set true
@@ -57,6 +58,29 @@ module SongList =
                                 TextBlock.create [
                                     TextBlock.text (song.Artist |> Option.defaultValue "-")
                                     TextBlock.verticalAlignment VerticalAlignment.Center
+                                ]
+                            )
+                        )
+                    ]
+
+                    TableViewColumn.create [
+                        TableViewColumn.header "Duration"
+                        TableViewColumn.cellTemplate (
+                            DataTemplateView<Song>.create (fun song ->
+                                TextBlock.create [
+                                    TextBlock.text (song.Duration.ToString())
+                                    TextBlock.verticalAlignment VerticalAlignment.Center
+                                ]
+                            )
+                        )
+                    ]
+
+                    TableViewColumn.create [
+                        TableViewColumn.cellTemplate (
+                            DataTemplateView<Song>.create (fun song ->
+                                Button.create [
+                                    Button.content "Play"
+                                    Button.onClick (fun _ -> setSelectedSongPath.Set song.Path)
                                 ]
                             )
                         )

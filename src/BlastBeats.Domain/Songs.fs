@@ -12,6 +12,7 @@ module Songs =
         Artist : string option
         Album : string option
         TrackNumber : int option
+        Duration : TimeSpan
     } with
         static member Empty path = {
             Path = path
@@ -19,6 +20,7 @@ module Songs =
             Artist = None
             Album = None
             TrackNumber = None
+            Duration = TimeSpan.FromSeconds 0.0
         }
 
     let private stringToOption (str : string) =
@@ -55,6 +57,7 @@ module Songs =
                     Artist = tryReadArtist tfile
                     Album = tfile.Tag.Album |> stringToOption
                     TrackNumber = parseTrackNumber tfile.Tag.Track
+                    Duration = tfile.Properties.Duration
                 }
             )
         return songs
