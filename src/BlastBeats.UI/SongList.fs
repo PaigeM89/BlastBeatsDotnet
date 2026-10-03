@@ -17,6 +17,9 @@ module SongList =
     open System.IO
     open Avalonia.Threading
 
+    let private durationToString (duration : System.TimeSpan) =
+        $"{int duration.TotalMinutes}:{duration.Seconds:D2}"
+
     let view (sourceDir : IReadable<string>) (selectedSongPath : IWritable<string>) =
         Component.create("songList", fun ctx ->
             let isLoading = ctx.useState false
@@ -68,7 +71,7 @@ module SongList =
                         TableViewColumn.cellTemplate (
                             DataTemplateView<Song>.create (fun song ->
                                 TextBlock.create [
-                                    TextBlock.text (song.Duration.ToString())
+                                    TextBlock.text <| durationToString song.Duration
                                     TextBlock.verticalAlignment VerticalAlignment.Center
                                 ]
                             )
