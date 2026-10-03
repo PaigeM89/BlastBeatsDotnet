@@ -1,3 +1,8 @@
+libsndfile.dll
+sndfile.dll
+
+
+
 # Fable generated files
 .fable
 *.fs.js

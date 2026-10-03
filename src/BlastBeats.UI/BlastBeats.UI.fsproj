@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Components\RelativePanel.fs" />
     <Compile Include="SongList.fs" />
     <Compile Include="SongPlayer.fs" />
     <Compile Include="MainView.fs" />

@@ -59,40 +59,14 @@ module MainView =
                 // ]
             ]
 
-            Menu.create [
-                Menu.viewItems menuItems
-            ]
-            
-        )
-
-    let incrementButton() =
-        Component.create("increment-button", fun ctx ->
-            let state = ctx.useState 0
-
-            DockPanel.create [
-                DockPanel.children [
-                    Button.create [
-                        Button.dock Dock.Bottom
-                        Button.onClick (fun _ -> state.Set(state.Current - 1))
-                        Button.content "-"
-                        Button.horizontalAlignment HorizontalAlignment.Stretch
-                        Button.horizontalContentAlignment HorizontalAlignment.Center
+            Border.create [
+                Border.background "SlateGray"
+                Border.height 20.0
+                Border.child (
+                    Menu.create [
+                        Menu.viewItems menuItems
                     ]
-                    Button.create [
-                        Button.dock Dock.Bottom
-                        Button.onClick (fun _ -> state.Set(state.Current + 1))
-                        Button.content "+"
-                        Button.horizontalAlignment HorizontalAlignment.Stretch
-                        Button.horizontalContentAlignment HorizontalAlignment.Center
-                    ]
-                    TextBlock.create [
-                        TextBlock.dock Dock.Top
-                        TextBlock.fontSize 48.0
-                        TextBlock.verticalAlignment VerticalAlignment.Center
-                        TextBlock.horizontalAlignment HorizontalAlignment.Center
-                        TextBlock.text (string state.Current)
-                    ]
-                ]
+                )
             ]
         )
 
@@ -102,7 +76,7 @@ module MainView =
 
             Border.create [
                 Border.background "SlateGray"
-                Border.height 40.0
+                Border.height 20.0
                 Border.child (
                     TextBlock.create [
                         TextBlock.horizontalAlignment HorizontalAlignment.Center

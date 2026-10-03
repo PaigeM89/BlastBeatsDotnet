@@ -46,19 +46,19 @@ module Songs =
         | _ ->
             Array.tryHead tfile.Tag.AlbumArtists
 
+    let loadSong (songPath : string) =
+        let tfile = TagLib.File.Create songPath
+        { Song.Empty songPath with
+            Title = stringToOption tfile.Tag.Title
+            Artist = tryReadArtist tfile
+            Album = tfile.Tag.Album |> stringToOption
+            TrackNumber = parseTrackNumber tfile.Tag.Track
+            Duration = tfile.Properties.Duration
+        }
+
     let loadSongsFromDirectory rootDir = async {
         let allFiles = Directory.GetFiles(rootDir, "*.mp3", SearchOption.AllDirectories)
-        let songs = 
-            allFiles
-            |> Array.map (fun songPath ->
-                let tfile = TagLib.File.Create songPath
-                { Song.Empty songPath with
-                    Title = stringToOption tfile.Tag.Title
-                    Artist = tryReadArtist tfile
-                    Album = tfile.Tag.Album |> stringToOption
-                    TrackNumber = parseTrackNumber tfile.Tag.Track
-                    Duration = tfile.Properties.Duration
-                }
-            )
+        let songs = allFiles |> Array.map loadSong
+            
         return songs
     }
