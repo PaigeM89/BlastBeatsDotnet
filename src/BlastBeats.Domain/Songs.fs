@@ -5,9 +5,16 @@ open System.IO
 open TagLib
 
 module Songs =
+    open System.Text
+    open System.IO.Hashing    
+
+    let getSongIdForPath (path : string) =
+        Encoding.UTF8.GetBytes path
+        |> XxHash64.HashToUInt64
 
     type Song = {
         Path : string
+        Id : uint64
         Title : string option
         Artist : string option
         Album : string option
@@ -16,12 +23,15 @@ module Songs =
     } with
         static member Empty path = {
             Path = path
+            Id = getSongIdForPath path
             Title = None
             Artist = None
             Album = None
             TrackNumber = None
             Duration = TimeSpan.FromSeconds 0.0
         }
+
+    let areSongsSameId s1 s2 = s1.Id = s2.Id
 
     let private stringToOption (str : string) =
         if String.IsNullOrWhiteSpace str
@@ -45,6 +55,10 @@ module Songs =
                 | None -> tfile.Tag.FirstPerformer |> stringToOption
         | _ ->
             Array.tryHead tfile.Tag.AlbumArtists
+
+    let durationToString (song : Song) =
+        let duration = song.Duration
+        $"{int duration.TotalMinutes}:{duration.Seconds:D2}"
 
     let loadSong (songPath : string) =
         let tfile = TagLib.File.Create songPath

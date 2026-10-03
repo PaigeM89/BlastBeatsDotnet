@@ -7,9 +7,57 @@ open Avalonia.Controls
 open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
 open Avalonia.Layout
+open Avalonia.Threading
+
+module Body =
+    open BlastBeats.Domain
+    open BlastBeats.Domain.Playlists
+
+    let view sourceDir =
+        Component.create("body", fun ctx ->
+            let sourceDir = ctx.usePassedRead sourceDir
+            let songList = ctx.useState None
+            let currentlyPlayingSongPath = ctx.useState ""
+
+            let isLoading = ctx.useState false
+            //let songs = ctx.useState [||]
+            let sourceDir = ctx.usePassedRead sourceDir
+
+            let loadSongDataAsync() = async {
+                isLoading.Set true
+                //let! loadedSongs = loadSongsFromDirectory sourceDir.Current
+                let! masterSongList = createMasterSongList sourceDir.Current
+                Dispatcher.UIThread.Post(fun () ->
+                    //songs.Set loadedSongs
+                    printfn "Loaded master song list with %i songs" masterSongList.Songs.Length
+                    songList.Set (Some masterSongList)
+                    isLoading.Set false
+                )
+            }
+
+            let triggers = [ EffectTrigger.AfterChange sourceDir]
+            let f() = loadSongDataAsync() |> Async.StartImmediate
+            ctx.useEffect(f, triggers)
+
+            DockPanel.create [
+                DockPanel.children [
+                    Border.create [
+                        Border.dock Dock.Top
+                        Border.child (SongPlayer.view currentlyPlayingSongPath)
+                    ]
+                    Border.create [
+                        Border.dock Dock.Bottom
+                        Border.child (BlastBeats.UI.SongTable.view2 songList)
+                    ]
+                    // Border.create [
+                    //     Border.dock Dock.Bottom
+                    //     Border.child (SongList.view sourceDir currentlyPlayingSongPath)
+                    // ]
+                ]
+            ]
+        )
 
 module MainView =
-
     let private fileHeader (sourceDir: IWritable<string>) =
         Component.create("fileHeader", fun ctx ->
             let sourceDir = ctx.usePassed sourceDir
@@ -90,7 +138,6 @@ module MainView =
     let view () =
         Component(fun ctx ->
             let sourceDir = ctx.useState ""
-            let currentlyPlayingSongPath = ctx.useState ""
 
             DockPanel.create [
                 DockPanel.children [
@@ -105,12 +152,16 @@ module MainView =
                     ]
                     Border.create [
                         Border.dock Dock.Top
-                        Border.child (SongPlayer.view currentlyPlayingSongPath)
+                        Border.child (Body.view sourceDir)
                     ]
-                    Border.create [
-                        Border.dock Dock.Bottom
-                        Border.child (SongList.view sourceDir currentlyPlayingSongPath)
-                    ]
+                    // Border.create [
+                    //     Border.dock Dock.Top
+                    //     Border.child (SongPlayer.view currentlyPlayingSongPath)
+                    // ]
+                    // Border.create [
+                    //     Border.dock Dock.Bottom
+                    //     Border.child (SongList.view sourceDir currentlyPlayingSongPath)
+                    // ]
                 ]
             ]
         )

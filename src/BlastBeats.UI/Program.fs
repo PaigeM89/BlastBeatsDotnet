@@ -1,7 +1,9 @@
 ﻿namespace BlastBeats.UI
 
+open System
 open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
+open Avalonia.Markup.Xaml.Styling
 open Avalonia.Themes.Fluent
 open Avalonia.FuncUI.Hosts
 
@@ -17,6 +19,9 @@ type App() =
 
     override this.Initialize() =
         this.Styles.Add (FluentTheme())
+        let dataGridTheme = StyleInclude(baseUri = null)
+        dataGridTheme.Source <- Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.v2.xaml")
+        this.Styles.Add dataGridTheme
         this.RequestedThemeVariant <- Styling.ThemeVariant.Dark
 
     override this.OnFrameworkInitializationCompleted() =

@@ -4,7 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Components\RelativePanel.fs" />
+    <Compile Include="Components\ProDataGrid.fs" />
+    <Compile Include="SongTable.fs" />
     <Compile Include="SongList.fs" />
     <Compile Include="SongPlayer.fs" />
     <Compile Include="MainView.fs" />
@@ -14,6 +15,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.3" />
     <PackageReference Include="Avalonia.FuncUI" Version="2.0.0" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.3" />
+    <PackageReference Include="ProDataGrid" Version="12.1.0.6" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BlastBeats.Domain\BlastBeats.Domain.fsproj" />
