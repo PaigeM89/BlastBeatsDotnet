@@ -11,11 +11,13 @@ open Avalonia.Threading
 
 module Body =
     open BlastBeats.Domain.AppSettings
+    open BlastBeats.Domain.AppState
     open BlastBeats.Domain.Playlists
 
     let view (appSettings : IReadable<AppSettings>) =
         Component.create("body", fun ctx ->
             let appSettings = ctx.usePassedRead appSettings
+            let appState = ctx.useState (AppState.Init())
             let songList = ctx.useState None
             let currentlyPlayingSongPath = ctx.useState ""
 
@@ -41,7 +43,7 @@ module Body =
                 DockPanel.children [
                     Border.create [
                         Border.dock Dock.Top
-                        Border.child (SongPlayer.view currentlyPlayingSongPath)
+                        Border.child (SongPlayer.view appState currentlyPlayingSongPath)
                     ]
                     Border.create [
                         Border.dock Dock.Bottom

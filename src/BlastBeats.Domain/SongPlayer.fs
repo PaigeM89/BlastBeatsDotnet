@@ -37,19 +37,29 @@ module SongPlayer =
             outputDevice.Play()
             { state with Player = Some outputDevice; State = Playing }
              |> loadAndSetSongData songPath
-        match state.Player with
-        | Some player ->
-            match state.State with
-            | Playing ->
-                player.Pause()
-                player.Stop()
-                player.Dispose()
-                initPlayer()
-            | Paused ->
-                player.Stop()
-                player.Dispose()
-                initPlayer()
-        | None -> initPlayer()
+        
+        let updatePlayer() =
+            match state.Player with
+            | Some player ->
+                match state.State with
+                | Playing ->
+                    player.Pause()
+                    player.Stop()
+                    player.Dispose()
+                    initPlayer()
+                | Paused ->
+                    player.Stop()
+                    player.Dispose()
+                    initPlayer()
+            | None -> initPlayer()
+
+        match state.Song with
+        | None -> updatePlayer()
+        | Some song ->
+            if song.Path = songPath
+            then state // idempotent if the song is the same
+            else updatePlayer()
+        
 
     let pauseSong state =
         state.Player

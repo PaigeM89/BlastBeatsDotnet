@@ -2,6 +2,7 @@ namespace BlastBeats.UI
 
 open BlastBeats.Domain.Songs
 open BlastBeats.Domain.SongPlayer
+open BlastBeats.Domain.AppState
 open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Platform.Storage
@@ -55,15 +56,16 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let view (selectedSongPath : IReadable<string>) =
+    let view (appState : IWritable<AppState>) (selectedSongPath : IReadable<string>) =
         Component.create ("songplayer", fun ctx ->
+            let appState = ctx.usePassed appState
             let selectedSongPath = ctx.usePassedRead selectedSongPath
-            let player = ctx.useState <| SongPlayerState.Init()
+            //let player = ctx.useState <| SongPlayerState.Init()
 
             let triggers = [ EffectTrigger.AfterChange selectedSongPath ]
             let f() =
-                let newPlayer = playSong selectedSongPath.Current player.Current
-                player.Set newPlayer
+                let newPlayer = playSong selectedSongPath.Current appState.Current.SongPlayer
+                { appState.Current with SongPlayer = newPlayer } |> appState.Set
             ctx.useEffect(
                 f, triggers
             )
@@ -71,9 +73,13 @@ module SongPlayer =
             // Read player.Current when clicked. A handler captured from an earlier
             // render would otherwise keep pausing after the icon has switched to Play.
             let togglePlayback () =
-                match player.Current.State with
-                | Playing -> BlastBeats.Domain.SongPlayer.pauseSong player.Current |> player.Set
-                | Paused -> BlastBeats.Domain.SongPlayer.resumeSong player.Current |> player.Set
+                match appState.Current.SongPlayer.State with
+                | Playing -> 
+                    let newPlayer = BlastBeats.Domain.SongPlayer.pauseSong appState.Current.SongPlayer
+                    { appState.Current with SongPlayer = newPlayer } |> appState.Set
+                | Paused ->
+                    let newPlayer = BlastBeats.Domain.SongPlayer.resumeSong appState.Current.SongPlayer
+                    { appState.Current with SongPlayer = newPlayer } |> appState.Set
 
             let isPlayPauseHovered = ctx.useState false
             let playPauseFace =
@@ -131,10 +137,10 @@ module SongPlayer =
                                 Border.cornerRadius 12.0
                                 Border.clipToBounds true
                                 Border.minWidth 300.0
-                                Border.minHeight 50.0
+                                Border.minHeight 40.0
                                 Border.background Colors.AliceBlue
                                 Border.child (
-                                    match player.Current.Song with
+                                    match appState.Current.SongPlayer.Song with
                                     | None ->
                                         TextBlock.create [ 
                                             TextBlock.foreground Colors.Black
@@ -156,8 +162,8 @@ module SongPlayer =
                                 StackPanel.orientation Orientation.Horizontal
                                 Visual.clipToBounds false
                                 StackPanel.children [
-                                    if player.Current.Song.IsSome then
-                                        match player.Current.State with
+                                    if appState.Current.SongPlayer.Song.IsSome then
+                                        match appState.Current.SongPlayer.State with
                                         | Playing -> pausePlayButton (pauseIcon ()) "Pause"
                                         | Paused -> pausePlayButton (playIcon ()) "Play"
                                 ]
