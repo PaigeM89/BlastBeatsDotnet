@@ -46,7 +46,7 @@ module Body =
                     ]
                     Border.create [
                         Border.dock Dock.Bottom
-                        Border.child (BlastBeats.UI.SongTable.view songList)
+                        Border.child (BlastBeats.UI.SongTable.view songList currentlyPlayingSongPath)
                     ]
                 ]
             ]

@@ -10,7 +10,9 @@ open Avalonia.Controls.Templates
 open Avalonia.Styling
 open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
+open Avalonia.Input
 open Avalonia.Layout
+open Avalonia.VisualTree
 open BlastBeats.UI.Components.ProDataGrid
 
 
@@ -18,9 +20,21 @@ module SongTable =
     open System.IO
     open Avalonia.Threading
 
-    let view (songList : IReadable<MasterSongList option>) =
+    let private trySongFromDoubleTap (e: TappedEventArgs) =
+        match e.Source with
+        | :? Visual as visual ->
+            match visual.FindAncestorOfType<DataGridRow>(true) with
+            | null -> None
+            | row ->
+                match row.DataContext with
+                | :? Song as song -> Some song
+                | _ -> None
+        | _ -> None
+
+    let view (songList : IReadable<MasterSongList option>) (currentlyPlayingSongPath : IWritable<string>) =
          Component.create("song-table", fun ctx ->
             let songList = ctx.usePassedRead songList
+            let currentlyPlayingSongPath = ctx.usePassed currentlyPlayingSongPath
             let songs =
                 match songList.Current with
                 | Some masterSongList -> getSongs masterSongList
@@ -35,15 +49,16 @@ module SongTable =
             let fieldTemplate field =
                 optionalFieldTemplate (Some field)
 
-            let triggers = [ EffectTrigger.AfterChange songList ]
-            let f() = printfn "Current song list is %A" songList.Current
-            ctx.useEffect(f, triggers)
-
             DataGrid.create [
                 DataGrid.canUserReorderColumns true
                 DataGrid.canUserResizeColumns true
                 DataGrid.canUserSortColumns true
                 DataGrid.useLogicalScrollable true
+                DataGrid.onDoubleTapped (fun e ->
+                    match trySongFromDoubleTap e with
+                    | Some song -> currentlyPlayingSongPath.Set song.Path
+                    | None -> ()
+                )
                 DataGrid.items songs
                 DataGrid.columns [
                     DataGridTemplateColumn.create [

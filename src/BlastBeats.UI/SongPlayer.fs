@@ -12,8 +12,6 @@ open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
 open Avalonia.Layout
 
-
-
 module SongPlayer =
 
     let view (selectedSongPath : IReadable<string>) =

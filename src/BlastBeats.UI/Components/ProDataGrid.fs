@@ -5,6 +5,7 @@ module ProDataGrid =
     open Avalonia.Controls
     open Avalonia.Controls.Templates
     open Avalonia.Data
+    open Avalonia.Input
     open Avalonia.FuncUI.Builder
     open Avalonia.FuncUI.DSL
     open Avalonia.FuncUI.Types
@@ -62,6 +63,13 @@ module ProDataGrid =
                 (func: SelectionChangedEventArgs -> unit, ?subPatchOptions) =
                 AttrBuilder<'t>.CreateSubscription<SelectionChangedEventArgs>(
                     DataGrid.SelectionChangedEvent,
+                    func,
+                    ?subPatchOptions = subPatchOptions)
+
+            static member onDoubleTapped<'t when 't :> DataGrid>
+                (func: TappedEventArgs -> unit, ?subPatchOptions) =
+                AttrBuilder<'t>.CreateSubscription<TappedEventArgs>(
+                    InputElement.DoubleTappedEvent,
                     func,
                     ?subPatchOptions = subPatchOptions)
 
