@@ -32,6 +32,7 @@ module SongPlayer =
     let createTextLine str =
         TextBlock.create [
             TextBlock.foreground Colors.Black
+            TextBlock.textAlignment TextAlignment.Center
             TextBlock.text str
         ]
 
@@ -53,16 +54,16 @@ module SongPlayer =
 
             let songTitle =
                 match player.Current.Song with
-                | Some { Title = title } -> $"Song: %s{title}" |> createTextLine
-                | None -> "Song: -" |> createTextLine
+                | Some { Title = title } -> title |> createTextLine
+                | None -> "---" |> createTextLine
             let songArtist =
                 match player.Current.Song with
-                | Some { Artist = artist } -> $"Artist: %s{artist}" |> createTextLine
-                | None -> "Artist: -" |> createTextLine
+                | Some { Artist = artist } -> artist |> createTextLine
+                | None -> "---" |> createTextLine
             let album =
                 match player.Current.Song with
-                | Some { Album = album } -> $"Album: %s{album}" |> createTextLine
-                | None -> "Album: -" |> createTextLine
+                | Some { Album = album } -> album |> createTextLine
+                | None -> "---" |> createTextLine
 
             let pausePlayButton =
                 match player.Current.State with
@@ -96,7 +97,7 @@ module SongPlayer =
                         StackPanel.verticalAlignment VerticalAlignment.Center
                         StackPanel.children [
                             StackPanel.create [
-                                StackPanel.minWidth 100.0
+                                StackPanel.minWidth 200.0
                                 StackPanel.orientation Orientation.Vertical
                                 StackPanel.background Colors.AliceBlue
                                 StackPanel.children [
