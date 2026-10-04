@@ -32,6 +32,8 @@ module SongTable =
                     TextBlock.text (field |> Option.defaultValue "-")
                     TextBlock.verticalAlignment VerticalAlignment.Center
                 ]
+            let fieldTemplate field =
+                optionalFieldTemplate (Some field)
 
             let triggers = [ EffectTrigger.AfterChange songList ]
             let f() = printfn "Current song list is %A" songList.Current
@@ -47,25 +49,31 @@ module SongTable =
                     DataGridTemplateColumn.create [
                         DataGridColumn.header "Track"
                         DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<Song>.create (fun song -> optionalFieldTemplate (Option.map string song.TrackNumber))
+                            DataTemplateView<Song>.create (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
                         )
                     ]
                     DataGridTemplateColumn.create [
                         DataGridColumn.header "Song Title"
                         DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<Song>.create (fun song -> optionalFieldTemplate song.Title)
+                            DataTemplateView<Song>.create (fun song -> fieldTemplate song.Title)
                         )
                     ]
                     DataGridTemplateColumn.create [
                         DataGridColumn.header "Artist"
                         DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<Song>.create (fun song -> optionalFieldTemplate song.Artist)
+                            DataTemplateView<Song>.create (fun song -> fieldTemplate song.Artist)
                         )
                     ]
                     DataGridTemplateColumn.create [
                         DataGridColumn.header "Album"
                         DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<Song>.create (fun song -> optionalFieldTemplate song.Album)
+                            DataTemplateView<Song>.create (fun song -> fieldTemplate song.Album)
+                        )
+                    ]
+                    DataGridTemplateColumn.create [
+                        DataGridColumn.header "Genre(s)"
+                        DataGridTemplateColumn.cellTemplate (
+                            DataTemplateView<Song>.create (fun song -> genresToSting song |> fieldTemplate)
                         )
                     ]
                 ]

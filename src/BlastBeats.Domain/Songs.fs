@@ -15,20 +15,22 @@ module Songs =
     type Song = {
         Path : string
         Id : uint64
-        Title : string option
-        Artist : string option
-        Album : string option
+        Title : string
+        Artist : string
+        Album : string
         TrackNumber : int option
         Duration : TimeSpan
+        Genres : string list
     } with
         static member Empty path = {
             Path = path
             Id = getSongIdForPath path
-            Title = None
-            Artist = None
-            Album = None
+            Title = ""
+            Artist = ""
+            Album = ""
             TrackNumber = None
             Duration = TimeSpan.FromSeconds 0.0
+            Genres = []
         }
 
     let areSongsSameId s1 s2 = s1.Id = s2.Id
@@ -45,16 +47,22 @@ module Songs =
 
     let private tryReadArtist (tfile : File) =
         match tfile.Tag.AlbumArtists with
-        | [| a |] -> Some a
+        | [| a |] -> a
         | [| |] ->
             match stringToOption tfile.Tag.FirstAlbumArtist with
-            | Some x -> Some x
+            | Some x -> x
             | None -> 
                 match stringToOption tfile.Tag.JoinedAlbumArtists with
-                | Some x -> Some x
-                | None -> tfile.Tag.FirstPerformer |> stringToOption
+                | Some x -> x
+                | None -> tfile.Tag.FirstPerformer
         | _ ->
             Array.tryHead tfile.Tag.AlbumArtists
+            |> Option.defaultValue ""
+
+    let private getGenres (tfile : File) = tfile.Tag.Genres |> List.ofArray
+         
+    let genresToSting (song : Song) =
+        String.Join(", ", song.Genres)
 
     let durationToString (song : Song) =
         let duration = song.Duration
@@ -63,11 +71,12 @@ module Songs =
     let loadSong (songPath : string) =
         let tfile = TagLib.File.Create songPath
         { Song.Empty songPath with
-            Title = stringToOption tfile.Tag.Title
-            Artist = tryReadArtist tfile
-            Album = tfile.Tag.Album |> stringToOption
+            Title = tfile.Tag.Title.Trim()
+            Artist = tryReadArtist tfile |> _.Trim()
+            Album = tfile.Tag.Album.Trim()
             TrackNumber = parseTrackNumber tfile.Tag.Track
             Duration = tfile.Properties.Duration
+            Genres = getGenres tfile
         }
 
     let loadSongsFromDirectory rootDir = async {

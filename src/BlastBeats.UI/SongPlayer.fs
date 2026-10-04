@@ -34,21 +34,18 @@ module SongPlayer =
 
             let songTitle =
                 match player.Current.Song with
-                | Some { Title = Some title } ->
+                | Some { Title = title } ->
                     TextBlock.create [ TextBlock.text $"Song: %s{title}" ]
-                | Some _ -> TextBlock.create [ TextBlock.text $"Song: (Unknown Song)" ]
                 | None -> TextBlock.create []
             let songArtist =
                 match player.Current.Song with
-                | Some { Artist = Some artist } ->
+                | Some { Artist = artist } ->
                     TextBlock.create [ TextBlock.text $"Artist: %s{artist}" ]
-                | Some _ -> TextBlock.create [ TextBlock.text $"Artist: (Unknown Artist)" ]
                 | None -> TextBlock.create []
             let album =
                 match player.Current.Song with
-                | Some { Album = Some album } ->
+                | Some { Album = album } ->
                     TextBlock.create [ TextBlock.text $"Album: %s{album}" ]
-                | Some _ -> TextBlock.create [ ]
                 | None -> TextBlock.create []
 
             let pausePlayButton =
@@ -60,7 +57,7 @@ module SongPlayer =
                     ]
                 | Paused ->
                     Button.create [
-                        Button.content "Pause"
+                        Button.content "Play"
                         Button.onClick (fun _ -> resumeSong())
                     ]
 
