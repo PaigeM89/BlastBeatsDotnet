@@ -8,6 +8,7 @@
       <Link>libsndfile.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <Compile Include="Preferences.fs" />
     <Compile Include="Songs.fs" />
     <Compile Include="Playlists.fs" />
     <Compile Include="SongPlayer.fs" />

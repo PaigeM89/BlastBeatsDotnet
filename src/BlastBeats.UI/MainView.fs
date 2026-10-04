@@ -109,6 +109,7 @@ module MainView =
     let view () =
         Component(fun ctx ->
             let sourceDir = ctx.useState ""
+            
             let preferencesIsOpen = ctx.useState false
 
             let triggers = [ EffectTrigger.AfterChange sourceDir ]
