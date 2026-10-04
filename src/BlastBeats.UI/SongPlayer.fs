@@ -64,13 +64,25 @@ module SongPlayer =
                 Border.horizontalAlignment HorizontalAlignment.Center
                 Border.minHeight 40.0
                 Border.child (
-                    DockPanel.create [
-                        DockPanel.children [
-                            songTitle
-                            songArtist
-                            album
-                            if player.Current.Song.IsSome then pausePlayButton
+                    StackPanel.create [
+                        StackPanel.orientation Orientation.Horizontal
+                        StackPanel.children [
+                            StackPanel.create [
+                                StackPanel.orientation Orientation.Vertical
+                                StackPanel.children [
+                                    songTitle
+                                    songArtist
+                                    album
+                                ]
+                            ]
+                            StackPanel.create [
+                                StackPanel.orientation Orientation.Horizontal
+                                StackPanel.children [
+                                    if player.Current.Song.IsSome then pausePlayButton
+                                ]
+                            ]
                         ]
+                        
                     ]
                 )
             ]
