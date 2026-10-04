@@ -22,7 +22,7 @@ module SongPlayer =
             Layoutable.width 12.0
             Layoutable.height 12.0
             Shape.stretch Stretch.Uniform
-            Shape.fill Brushes.White
+            Shape.fill Brushes.Black
             Path.data (Geometry.Parse geometry)
         ]
 

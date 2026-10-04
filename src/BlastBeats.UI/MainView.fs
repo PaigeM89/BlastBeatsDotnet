@@ -94,22 +94,6 @@ module MainView =
             ]
         )
 
-    let footer (sourceDir : IReadable<string>) =
-        Component.create("footer", fun ctx ->
-            let sd = ctx.usePassedRead sourceDir
-
-            Border.create [
-                Border.background "SlateGray"
-                Border.height 20.0
-                Border.child (
-                    TextBlock.create [
-                        TextBlock.horizontalAlignment HorizontalAlignment.Center
-                        TextBlock.text $"Source Directory: %s{sd.Current}"
-                    ]
-                )
-            ]
-        )
-
 
     let view () =
         Component(fun ctx ->

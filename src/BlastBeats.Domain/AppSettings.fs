@@ -15,10 +15,12 @@ module AppSettings =
     type AppSettings = {
         LocalAppDataPath : string
         SourceDirectory : string option
+        Volume: byte
     } with
         static member Default() = {
             LocalAppDataPath = getLocalAppDataPath()
             SourceDirectory = None
+            Volume = byte 100
         }
 
     let private settingsFilePath appSettings = Path.Combine(appSettings.LocalAppDataPath, APP_SETTINGS_FILENAME)

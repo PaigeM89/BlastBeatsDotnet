@@ -12,6 +12,7 @@
     <Compile Include="Songs.fs" />
     <Compile Include="Playlists.fs" />
     <Compile Include="SongPlayer.fs" />
+    <Compile Include="AppState.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NAudio" Version="3.1.0" />
