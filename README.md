@@ -1,3 +1,7 @@
+# Todo:
+
+1. Playlists, which is required for forward & back buttons
+
 
 
 https://github.com/fsprojects/Avalonia.FuncUI
