@@ -6,13 +6,28 @@ open Avalonia
 open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Platform.Storage
 open Avalonia.Controls
+open Avalonia.Controls.Primitives
+open Avalonia.Controls.Shapes
 open Avalonia.Controls.Templates
 open Avalonia.Styling
 open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
 open Avalonia.Layout
+open Avalonia.Media
 
 module SongPlayer =
+
+    let private mediaIcon (geometry : string) =
+        Path.create [
+            Layoutable.width 12.0
+            Layoutable.height 12.0
+            Shape.stretch Stretch.Uniform
+            Shape.fill Brushes.White
+            Path.data (Geometry.Parse geometry)
+        ]
+
+    let private playIcon () = mediaIcon "M0,0 L0,12 L10,6 Z"
+    let private pauseIcon () = mediaIcon "M1,0 H4 V12 H1 Z M7,0 H10 V12 H7 Z"
 
     let view (selectedSongPath : IReadable<string>) =
         Component.create ("songplayer", fun ctx ->
@@ -50,12 +65,18 @@ module SongPlayer =
                 match player.Current.State with
                 | Playing ->
                     Button.create [
-                        Button.content "Pause"
+                        Layoutable.width 36.0
+                        TemplatedControl.padding 4.0
+                        Button.content (pauseIcon ())
+                        Control.tip "Pause"
                         Button.onClick (fun _ -> pauseSong())
                     ]
                 | Paused ->
                     Button.create [
-                        Button.content "Play"
+                        Layoutable.width 36.0
+                        TemplatedControl.padding 4.0
+                        Button.content (playIcon ())
+                        Control.tip "Play"
                         Button.onClick (fun _ -> resumeSong())
                     ]
 
