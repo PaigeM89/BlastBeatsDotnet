@@ -7,7 +7,6 @@
     <Compile Include="Views\PreferencesModal.fs" />
     <Compile Include="Components\ProDataGrid.fs" />
     <Compile Include="SongTable.fs" />
-    <Compile Include="SongList.fs" />
     <Compile Include="SongPlayer.fs" />
     <Compile Include="MainView.fs" />
     <Compile Include="Program.fs" />
