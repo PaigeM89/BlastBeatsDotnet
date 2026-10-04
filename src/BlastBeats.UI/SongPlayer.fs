@@ -29,6 +29,13 @@ module SongPlayer =
     let private playIcon () = mediaIcon "M0,0 L0,12 L10,6 Z"
     let private pauseIcon () = mediaIcon "M1,0 H4 V12 H1 Z M7,0 H10 V12 H7 Z"
 
+    // The Fluent button theme paints :pointerover on the inner presenter from this
+    // resource, which overrides Button.Background for the hover state.
+    let private playPauseResources () =
+        let resources = ResourceDictionary()
+        resources.Add("ButtonBackgroundPointerOver", Brushes.CadetBlue)
+        resources
+
     let createTextLine str =
         TextBlock.create [
             TextBlock.foreground Colors.Black
@@ -69,7 +76,8 @@ module SongPlayer =
                 match player.Current.State with
                 | Playing ->
                     Button.create [
-                        Button.background "DarkGray"
+                        Button.background Brushes.DarkGray
+                        StyledElement.resources (playPauseResources ())
                         Layoutable.width 36.0
                         TemplatedControl.padding 4.0
                         Button.content (pauseIcon ())
@@ -78,7 +86,8 @@ module SongPlayer =
                     ]
                 | Paused ->
                     Button.create [
-                        Button.background "DarkGray"
+                        Button.background Brushes.DarkGray
+                        StyledElement.resources (playPauseResources ())
                         Layoutable.width 36.0
                         TemplatedControl.padding 4.0
                         Button.content (playIcon ())
