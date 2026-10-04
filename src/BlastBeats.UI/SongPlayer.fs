@@ -59,8 +59,9 @@ module SongPlayer =
     let view (appState : IWritable<AppState>) (selectedSongPath : IReadable<string>) =
         Component.create ("songplayer", fun ctx ->
             let appState = ctx.usePassed appState
+            // it is much harder to know when to reset or change the song when this property is wrapped by another object,
+            // so tracking it directly lets us know when an action is intended vs. not intended
             let selectedSongPath = ctx.usePassedRead selectedSongPath
-            //let player = ctx.useState <| SongPlayerState.Init()
 
             let triggers = [ EffectTrigger.AfterChange selectedSongPath ]
             let f() =
