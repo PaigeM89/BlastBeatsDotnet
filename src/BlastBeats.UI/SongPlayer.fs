@@ -75,19 +75,6 @@ module SongPlayer =
                 | Playing -> BlastBeats.Domain.SongPlayer.pauseSong player.Current |> player.Set
                 | Paused -> BlastBeats.Domain.SongPlayer.resumeSong player.Current |> player.Set
 
-            let songTitle =
-                match player.Current.Song with
-                | Some { Title = title } -> title |> createTextLine
-                | None -> "---" |> createTextLine
-            let songArtist =
-                match player.Current.Song with
-                | Some { Artist = artist } -> artist |> createTextLine
-                | None -> "---" |> createTextLine
-            let album =
-                match player.Current.Song with
-                | Some { Album = album } -> album |> createTextLine
-                | None -> "---" |> createTextLine
-
             let isPlayPauseHovered = ctx.useState false
             let playPauseFace =
                 if isPlayPauseHovered.Current then Brushes.CadetBlue else Brushes.DarkGray
@@ -140,15 +127,30 @@ module SongPlayer =
                         StackPanel.verticalAlignment VerticalAlignment.Center
                         Visual.clipToBounds false
                         StackPanel.children [
-                            StackPanel.create [
-                                StackPanel.minWidth 200.0
-                                StackPanel.orientation Orientation.Vertical
-                                StackPanel.background Colors.AliceBlue
-                                StackPanel.children [
-                                    songTitle
-                                    songArtist
-                                    album
-                                ]
+                            Border.create [
+                                Border.cornerRadius 12.0
+                                Border.clipToBounds true
+                                Border.minWidth 300.0
+                                Border.minHeight 50.0
+                                Border.background Colors.AliceBlue
+                                Border.child (
+                                    match player.Current.Song with
+                                    | None ->
+                                        TextBlock.create [ 
+                                            TextBlock.foreground Colors.Black
+                                            TextBlock.horizontalAlignment HorizontalAlignment.Center
+                                            TextBlock.verticalAlignment VerticalAlignment.Center
+                                            TextBlock.text "---\n---\n---" 
+                                        ]
+                                    | Some song ->
+                                        TextBlock.create [ 
+                                            TextBlock.foreground Colors.Black
+                                            TextBlock.textAlignment TextAlignment.Center
+                                            TextBlock.horizontalAlignment HorizontalAlignment.Center
+                                            TextBlock.verticalAlignment VerticalAlignment.Center
+                                            TextBlock.text $"%s{song.Title}\n%s{song.Artist}\n%s{song.Album}"
+                                        ]
+                                )
                             ]
                             StackPanel.create [
                                 StackPanel.orientation Orientation.Horizontal
