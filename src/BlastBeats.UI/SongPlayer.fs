@@ -67,6 +67,7 @@ module SongPlayer =
             Border.create [
                 Border.background "DarkGray"
                 Border.horizontalAlignment HorizontalAlignment.Center
+                Border.minHeight 40.0
                 Border.child (
                     DockPanel.create [
                         DockPanel.children [

@@ -25,7 +25,7 @@ module PreferencesModal =
             host.IsHitTestVisible <- modalIsOpen.Current
             host.Background <-
                 if modalIsOpen.Current then
-                    SolidColorBrush(Color.Parse("#80000000"))
+                    SolidColorBrush(Color.Parse "#80000000")
                 else
                     null
 
@@ -66,9 +66,6 @@ module PreferencesModal =
                                 TextBlock.text "Preferences"
                                 TextBlock.fontSize 18.0
                                 TextBlock.fontWeight FontWeight.SemiBold
-                            ]
-                            TextBlock.create [
-                                TextBlock.text "I am the preferences modal!"
                             ]
                             TextBlock.create [
                                 TextBlock.text $"Current directory:\n%s{sourceDir.Current}"

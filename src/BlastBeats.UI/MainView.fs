@@ -50,28 +50,9 @@ module Body =
         )
 
 module MainView =
-    let private fileHeader (preferencesIsOpen : IWritable<bool>) (sourceDir: IWritable<string>) =
+    let private fileHeader (preferencesIsOpen : IWritable<bool>) =
         Component.create("fileHeader", fun ctx ->
-            let sourceDir = ctx.usePassed sourceDir
             let preferencesIsOpen = ctx.usePassed preferencesIsOpen
-
-            let topLevel = TopLevel.GetTopLevel ctx.control
-
-            let pickSourceFolder() = async {
-                let options = FolderPickerOpenOptions(
-                    Title = "Select your music directory",
-                    AllowMultiple = false
-                )
-                let! folders = topLevel.StorageProvider.OpenFolderPickerAsync options |> Async.AwaitTask
-
-                if not (Seq.isEmpty folders)
-                then
-                    let folder = Seq.head folders
-                    sourceDir.Set folder.Path.LocalPath
-            }
-
-            let onButtonClick _ =
-                pickSourceFolder() |> Async.StartImmediate
 
             let exitApp _ =
                 match Application.Current.ApplicationLifetime with
@@ -79,11 +60,6 @@ module MainView =
                 | _ -> ()
 
             let fileItems : Types.IView list = [
-                MenuItem.create [
-                    MenuItem.header "Set _music folder..."
-                    MenuItem.onClick onButtonClick
-                ]
-
                 MenuItem.create [
                     MenuItem.header "_Preferences"
                     MenuItem.onClick (fun _ -> preferencesIsOpen.Set true)
@@ -147,7 +123,7 @@ module MainView =
                             Border.create [
                                 Border.dock Dock.Top
                                 Border.minWidth 50
-                                Border.child (fileHeader preferencesIsOpen sourceDir)
+                                Border.child (fileHeader preferencesIsOpen)
                             ]
                             Border.create [
                                 Border.dock Dock.Top
