@@ -28,7 +28,6 @@ module Body =
                     isLoading.Set true
                     let! masterSongList = createMasterSongList sourceDir
                     Dispatcher.UIThread.Post(fun () ->
-                        printfn "Loaded master song list with %i songs" masterSongList.Songs.Length
                         songList.Set (Some masterSongList)
                         isLoading.Set false
                     )

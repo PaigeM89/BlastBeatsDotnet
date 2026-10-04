@@ -29,6 +29,12 @@ module SongPlayer =
     let private playIcon () = mediaIcon "M0,0 L0,12 L10,6 Z"
     let private pauseIcon () = mediaIcon "M1,0 H4 V12 H1 Z M7,0 H10 V12 H7 Z"
 
+    let createTextLine str =
+        TextBlock.create [
+            TextBlock.foreground Colors.Black
+            TextBlock.text str
+        ]
+
     let view (selectedSongPath : IReadable<string>) =
         Component.create ("songplayer", fun ctx ->
             let selectedSongPath = ctx.usePassedRead selectedSongPath
@@ -47,24 +53,22 @@ module SongPlayer =
 
             let songTitle =
                 match player.Current.Song with
-                | Some { Title = title } ->
-                    TextBlock.create [ TextBlock.text $"Song: %s{title}" ]
-                | None -> TextBlock.create []
+                | Some { Title = title } -> $"Song: %s{title}" |> createTextLine
+                | None -> "Song: -" |> createTextLine
             let songArtist =
                 match player.Current.Song with
-                | Some { Artist = artist } ->
-                    TextBlock.create [ TextBlock.text $"Artist: %s{artist}" ]
-                | None -> TextBlock.create []
+                | Some { Artist = artist } -> $"Artist: %s{artist}" |> createTextLine
+                | None -> "Artist: -" |> createTextLine
             let album =
                 match player.Current.Song with
-                | Some { Album = album } ->
-                    TextBlock.create [ TextBlock.text $"Album: %s{album}" ]
-                | None -> TextBlock.create []
+                | Some { Album = album } -> $"Album: %s{album}" |> createTextLine
+                | None -> "Album: -" |> createTextLine
 
             let pausePlayButton =
                 match player.Current.State with
                 | Playing ->
                     Button.create [
+                        Button.background "DarkGray"
                         Layoutable.width 36.0
                         TemplatedControl.padding 4.0
                         Button.content (pauseIcon ())
@@ -73,6 +77,7 @@ module SongPlayer =
                     ]
                 | Paused ->
                     Button.create [
+                        Button.background "DarkGray"
                         Layoutable.width 36.0
                         TemplatedControl.padding 4.0
                         Button.content (playIcon ())
@@ -81,15 +86,19 @@ module SongPlayer =
                     ]
 
             Border.create [
-                Border.background "DarkGray"
-                Border.horizontalAlignment HorizontalAlignment.Center
+                Border.background "LightGray"
+                Border.horizontalAlignment HorizontalAlignment.Stretch
                 Border.minHeight 40.0
                 Border.child (
                     StackPanel.create [
                         StackPanel.orientation Orientation.Horizontal
+                        StackPanel.horizontalAlignment HorizontalAlignment.Center
+                        StackPanel.verticalAlignment VerticalAlignment.Center
                         StackPanel.children [
                             StackPanel.create [
+                                StackPanel.minWidth 100.0
                                 StackPanel.orientation Orientation.Vertical
+                                StackPanel.background Colors.AliceBlue
                                 StackPanel.children [
                                     songTitle
                                     songArtist
