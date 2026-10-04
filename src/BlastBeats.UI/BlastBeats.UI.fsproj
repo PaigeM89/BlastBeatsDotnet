@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Views\PreferencesModal.fs" />
+    <Compile Include="Views\AppSettingsModal.fs" />
     <Compile Include="Components\ProDataGrid.fs" />
     <Compile Include="SongTable.fs" />
     <Compile Include="SongPlayer.fs" />

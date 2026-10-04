@@ -10,12 +10,12 @@ open Avalonia.Layout
 open Avalonia.Media
 open Avalonia.Threading
 
-module PreferencesModal =
+module AppSettingsModal =
 
     open BlastBeats.Domain
-    open BlastBeats.Domain.Preferences
+    open BlastBeats.Domain.AppSettings
 
-    let view (modalIsOpen: IWritable<bool>) (preferences: IWritable<Preferences>) =
+    let view (modalIsOpen: IWritable<bool>) (preferences: IWritable<AppSettings>) =
         Component.create("preferences-modal", fun ctx ->
             let modalIsOpen = ctx.usePassed modalIsOpen
             let preferences = ctx.usePassed preferences
@@ -52,7 +52,7 @@ module PreferencesModal =
             let updatePreferencesTriggers = [ EffectTrigger.AfterChange preferences ]
             let updatePreferencesAsync = 
                 async {
-                    do! Preferences.savePreferences preferences.Current |> Async.AwaitTask
+                    do! AppSettings.saveAppSettings preferences.Current |> Async.AwaitTask
                     return ()
                 }
             ctx.useEffect(

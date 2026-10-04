@@ -10,19 +10,19 @@ open Avalonia.Layout
 open Avalonia.Threading
 
 module Body =
-    open BlastBeats.Domain.Preferences
+    open BlastBeats.Domain.AppSettings
     open BlastBeats.Domain.Playlists
 
-    let view (preferences : IReadable<Preferences>) =
+    let view (appSettings : IReadable<AppSettings>) =
         Component.create("body", fun ctx ->
-            let preferences = ctx.usePassedRead preferences
+            let appSettings = ctx.usePassedRead appSettings
             let songList = ctx.useState None
             let currentlyPlayingSongPath = ctx.useState ""
 
             let isLoading = ctx.useState false
 
             let loadSongDataAsync() = async {
-                match preferences.Current.SourceDirectory with
+                match appSettings.Current.SourceDirectory with
                 | None -> ()
                 | Some sourceDir ->
                     isLoading.Set true
@@ -34,7 +34,7 @@ module Body =
                     )
             }
 
-            let triggers = [ EffectTrigger.AfterChange preferences ]
+            let triggers = [ EffectTrigger.AfterChange appSettings ]
             let f() = loadSongDataAsync() |> Async.StartImmediate
             ctx.useEffect(f, triggers)
 
@@ -54,11 +54,11 @@ module Body =
 
 module MainView =
     open BlastBeats.Domain
-    open BlastBeats.Domain.Preferences
+    open BlastBeats.Domain.AppSettings
 
-    let private fileHeader (preferencesIsOpen : IWritable<bool>) =
+    let private fileHeader (appSettingsIsOpen : IWritable<bool>) =
         Component.create("fileHeader", fun ctx ->
-            let preferencesIsOpen = ctx.usePassed preferencesIsOpen
+            let appSettingsIsOpen = ctx.usePassed appSettingsIsOpen
 
             let exitApp _ =
                 match Application.Current.ApplicationLifetime with
@@ -67,8 +67,8 @@ module MainView =
 
             let fileItems : Types.IView list = [
                 MenuItem.create [
-                    MenuItem.header "_Preferences"
-                    MenuItem.onClick (fun _ -> preferencesIsOpen.Set true)
+                    MenuItem.header "_Settings"
+                    MenuItem.onClick (fun _ -> appSettingsIsOpen.Set true)
                 ]
 
                 MenuItem.create [
@@ -114,16 +114,15 @@ module MainView =
 
     let view () =
         Component(fun ctx ->
-            let sourceDir = ctx.useState ""
-            let preferences = ctx.useState (Preferences.Default())
-            let preferencesIsOpen = ctx.useState false
+            let appSettings = ctx.useState (AppSettings.Default())
+            let appSettingsIsOpen = ctx.useState false
 
             let initTriggers = [ EffectTrigger.AfterInit ]
             let initAsync = 
                 async {
-                    let! loadedPrefs = Preferences.initPreferences()
+                    let! loadedPrefs = AppSettings.initAppSettings()
                     Dispatcher.UIThread.Post(fun () ->
-                        preferences.Set loadedPrefs
+                        appSettings.Set loadedPrefs
                     )
                 }
             ctx.useEffect(
@@ -134,20 +133,20 @@ module MainView =
             Grid.create [
                 Grid.children [
                     DockPanel.create [
-                        DockPanel.isEnabled (not preferencesIsOpen.Current)
+                        DockPanel.isEnabled (not appSettingsIsOpen.Current)
                         DockPanel.children [
                             Border.create [
                                 Border.dock Dock.Top
                                 Border.minWidth 50
-                                Border.child (fileHeader preferencesIsOpen)
+                                Border.child (fileHeader appSettingsIsOpen)
                             ]
                             Border.create [
                                 Border.dock Dock.Top
-                                Border.child (Body.view preferences)
+                                Border.child (Body.view appSettings)
                             ]
                         ]
                     ]
-                    Views.PreferencesModal.view preferencesIsOpen preferences
+                    Views.AppSettingsModal.view appSettingsIsOpen appSettings
                 ]
             ]
         )

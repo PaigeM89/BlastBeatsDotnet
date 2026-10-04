@@ -4,15 +4,15 @@ open System
 open System.IO
 open System.Text.Json
 
-module Preferences =
+module AppSettings =
 
-    let PREFERENCES_FILENAME = "settings.json"
+    let APP_SETTINGS_FILENAME = "settings.json"
 
     let private getLocalAppDataPath() =
         let localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         Path.Combine(localAppData, "BlastBeats")
 
-    type Preferences = {
+    type AppSettings = {
         LocalAppDataPath : string
         SourceDirectory : string option
     } with
@@ -21,31 +21,31 @@ module Preferences =
             SourceDirectory = None
         }
 
-    let private settingsFilePath defaultPrefs = Path.Combine(defaultPrefs.LocalAppDataPath, PREFERENCES_FILENAME)
+    let private settingsFilePath appSettings = Path.Combine(appSettings.LocalAppDataPath, APP_SETTINGS_FILENAME)
 
-    let private tryLoadPreferences defaultPrefs =
+    let private tryLoadAppSettings defaultPrefs =
         let settingsFilePath = settingsFilePath defaultPrefs
         if Directory.Exists defaultPrefs.LocalAppDataPath && File.Exists settingsFilePath
         then
             async {
                 let! jsonString = File.ReadAllTextAsync settingsFilePath |> Async.AwaitTask
-                let newPrefs = JsonSerializer.Deserialize<Preferences>(jsonString)
+                let newPrefs = JsonSerializer.Deserialize<AppSettings>(jsonString)
 
                 return newPrefs
             }
         else async { return defaultPrefs }
 
-    let initPreferences() =
-        let defaultPrefs = Preferences.Default()
-        tryLoadPreferences defaultPrefs
+    let initAppSettings() =
+        let defaultPrefs = AppSettings.Default()
+        tryLoadAppSettings defaultPrefs
 
-    let private tryCreateDirectory preferences =
-        if Directory.Exists preferences.LocalAppDataPath
-        then DirectoryInfo preferences.LocalAppDataPath
-        else Directory.CreateDirectory preferences.LocalAppDataPath
+    let private tryCreateDirectory appSettings =
+        if Directory.Exists appSettings.LocalAppDataPath
+        then DirectoryInfo appSettings.LocalAppDataPath
+        else Directory.CreateDirectory appSettings.LocalAppDataPath
 
-    let savePreferences preferences =
-        let _ = tryCreateDirectory preferences
-        let settingsFilePath = settingsFilePath preferences
-        let jsonString = JsonSerializer.Serialize<Preferences> preferences
+    let saveAppSettings appSettings =
+        let _ = tryCreateDirectory appSettings
+        let settingsFilePath = settingsFilePath appSettings
+        let jsonString = JsonSerializer.Serialize<AppSettings> appSettings
         File.WriteAllTextAsync(settingsFilePath, jsonString)
