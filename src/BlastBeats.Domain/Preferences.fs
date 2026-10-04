@@ -39,3 +39,13 @@ module Preferences =
         let defaultPrefs = Preferences.Default()
         tryLoadPreferences defaultPrefs
 
+    let private tryCreateDirectory preferences =
+        if Directory.Exists preferences.LocalAppDataPath
+        then DirectoryInfo preferences.LocalAppDataPath
+        else Directory.CreateDirectory preferences.LocalAppDataPath
+
+    let savePreferences preferences =
+        let _ = tryCreateDirectory preferences
+        let settingsFilePath = settingsFilePath preferences
+        let jsonString = JsonSerializer.Serialize<Preferences> preferences
+        File.WriteAllTextAsync(settingsFilePath, jsonString)

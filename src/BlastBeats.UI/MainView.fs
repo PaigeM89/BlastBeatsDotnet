@@ -10,28 +10,31 @@ open Avalonia.Layout
 open Avalonia.Threading
 
 module Body =
+    open BlastBeats.Domain.Preferences
     open BlastBeats.Domain.Playlists
 
-    let view sourceDir =
+    let view (preferences : IReadable<Preferences>) =
         Component.create("body", fun ctx ->
-            let sourceDir = ctx.usePassedRead sourceDir
+            let preferences = ctx.usePassedRead preferences
             let songList = ctx.useState None
             let currentlyPlayingSongPath = ctx.useState ""
 
             let isLoading = ctx.useState false
-            let sourceDir = ctx.usePassedRead sourceDir
 
             let loadSongDataAsync() = async {
-                isLoading.Set true
-                let! masterSongList = createMasterSongList sourceDir.Current
-                Dispatcher.UIThread.Post(fun () ->
-                    printfn "Loaded master song list with %i songs" masterSongList.Songs.Length
-                    songList.Set (Some masterSongList)
-                    isLoading.Set false
-                )
+                match preferences.Current.SourceDirectory with
+                | None -> ()
+                | Some sourceDir ->
+                    isLoading.Set true
+                    let! masterSongList = createMasterSongList sourceDir
+                    Dispatcher.UIThread.Post(fun () ->
+                        printfn "Loaded master song list with %i songs" masterSongList.Songs.Length
+                        songList.Set (Some masterSongList)
+                        isLoading.Set false
+                    )
             }
 
-            let triggers = [ EffectTrigger.AfterChange sourceDir]
+            let triggers = [ EffectTrigger.AfterChange preferences ]
             let f() = loadSongDataAsync() |> Async.StartImmediate
             ctx.useEffect(f, triggers)
 
@@ -50,6 +53,9 @@ module Body =
         )
 
 module MainView =
+    open BlastBeats.Domain
+    open BlastBeats.Domain.Preferences
+
     let private fileHeader (preferencesIsOpen : IWritable<bool>) =
         Component.create("fileHeader", fun ctx ->
             let preferencesIsOpen = ctx.usePassed preferencesIsOpen
@@ -109,12 +115,21 @@ module MainView =
     let view () =
         Component(fun ctx ->
             let sourceDir = ctx.useState ""
-            
+            let preferences = ctx.useState (Preferences.Default())
             let preferencesIsOpen = ctx.useState false
 
-            let triggers = [ EffectTrigger.AfterChange sourceDir ]
-            let f() = printfn "Current source dir is %s" sourceDir.Current
-            ctx.useEffect(f, triggers)
+            let initTriggers = [ EffectTrigger.AfterInit ]
+            let initAsync = 
+                async {
+                    let! loadedPrefs = Preferences.initPreferences()
+                    Dispatcher.UIThread.Post(fun () ->
+                        preferences.Set loadedPrefs
+                    )
+                }
+            ctx.useEffect(
+                (fun () -> initAsync |> Async.StartImmediate),
+                triggers = initTriggers
+            )
 
             Grid.create [
                 Grid.children [
@@ -128,11 +143,11 @@ module MainView =
                             ]
                             Border.create [
                                 Border.dock Dock.Top
-                                Border.child (Body.view sourceDir)
+                                Border.child (Body.view preferences)
                             ]
                         ]
                     ]
-                    Views.PreferencesModal.view preferencesIsOpen sourceDir
+                    Views.PreferencesModal.view preferencesIsOpen preferences
                 ]
             ]
         )

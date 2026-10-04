@@ -12,10 +12,13 @@ open Avalonia.Threading
 
 module PreferencesModal =
 
-    let view (modalIsOpen: IWritable<bool>) (sourceDir: IWritable<string>) =
+    open BlastBeats.Domain
+    open BlastBeats.Domain.Preferences
+
+    let view (modalIsOpen: IWritable<bool>) (preferences: IWritable<Preferences>) =
         Component.create("preferences-modal", fun ctx ->
             let modalIsOpen = ctx.usePassed modalIsOpen
-            let sourceDir = ctx.usePassed sourceDir
+            let preferences = ctx.usePassed preferences
 
             // Stay mounted so sibling views keep their state. The host is the
             // full-window scrim; hit testing is off while the dialog is closed.
@@ -41,11 +44,20 @@ module PreferencesModal =
                 if not (Seq.isEmpty folders)
                 then
                     let folder = Seq.head folders
-                    sourceDir.Set folder.Path.LocalPath
+                    preferences.Set { preferences.Current with SourceDirectory = Some folder.Path.LocalPath }
             }
 
-            let onButtonClick _ =
-                pickSourceFolder() |> Async.StartImmediate
+            let onButtonClick _ = pickSourceFolder() |> Async.StartImmediate
+
+            let updatePreferencesTriggers = [ EffectTrigger.AfterChange preferences ]
+            let updatePreferencesAsync = 
+                async {
+                    do! Preferences.savePreferences preferences.Current |> Async.AwaitTask
+                    return ()
+                }
+            ctx.useEffect(
+                (fun () -> updatePreferencesAsync |> Async.StartImmediate), updatePreferencesTriggers
+            )
 
             Border.create [
                 Border.isVisible modalIsOpen.Current
@@ -68,7 +80,12 @@ module PreferencesModal =
                                 TextBlock.fontWeight FontWeight.SemiBold
                             ]
                             TextBlock.create [
-                                TextBlock.text $"Current directory:\n%s{sourceDir.Current}"
+                                TextBlock.text (
+                                    match preferences.Current.SourceDirectory with
+                                    | None -> "No music directory set"
+                                    | Some d -> $"Current directory:\n%s{d}"
+                                )
+
                                 TextBlock.textWrapping TextWrapping.Wrap
                             ]
 
