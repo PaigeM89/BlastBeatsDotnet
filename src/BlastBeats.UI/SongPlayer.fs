@@ -22,6 +22,7 @@ module SongPlayer =
         Path.create [
             Layoutable.width 20.0
             Layoutable.height 20.0
+            Layoutable.margin (Thickness(4.0, 0.0, 0.0, 0.0))
             Shape.stretch Stretch.Uniform
             Shape.fill Brushes.Black
             Layoutable.horizontalAlignment HorizontalAlignment.Center
