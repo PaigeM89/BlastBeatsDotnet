@@ -10,7 +10,6 @@ open Avalonia.Layout
 open Avalonia.Threading
 
 module Body =
-    open BlastBeats.Domain
     open BlastBeats.Domain.Playlists
 
     let view sourceDir =
@@ -20,15 +19,12 @@ module Body =
             let currentlyPlayingSongPath = ctx.useState ""
 
             let isLoading = ctx.useState false
-            //let songs = ctx.useState [||]
             let sourceDir = ctx.usePassedRead sourceDir
 
             let loadSongDataAsync() = async {
                 isLoading.Set true
-                //let! loadedSongs = loadSongsFromDirectory sourceDir.Current
                 let! masterSongList = createMasterSongList sourceDir.Current
                 Dispatcher.UIThread.Post(fun () ->
-                    //songs.Set loadedSongs
                     printfn "Loaded master song list with %i songs" masterSongList.Songs.Length
                     songList.Set (Some masterSongList)
                     isLoading.Set false
@@ -47,20 +43,17 @@ module Body =
                     ]
                     Border.create [
                         Border.dock Dock.Bottom
-                        Border.child (BlastBeats.UI.SongTable.view2 songList)
+                        Border.child (BlastBeats.UI.SongTable.view songList)
                     ]
-                    // Border.create [
-                    //     Border.dock Dock.Bottom
-                    //     Border.child (SongList.view sourceDir currentlyPlayingSongPath)
-                    // ]
                 ]
             ]
         )
 
 module MainView =
-    let private fileHeader (sourceDir: IWritable<string>) =
+    let private fileHeader (preferencesIsOpen : IWritable<bool>) (sourceDir: IWritable<string>) =
         Component.create("fileHeader", fun ctx ->
             let sourceDir = ctx.usePassed sourceDir
+            let preferencesIsOpen = ctx.usePassed preferencesIsOpen
 
             let topLevel = TopLevel.GetTopLevel ctx.control
 
@@ -92,6 +85,11 @@ module MainView =
                 ]
 
                 MenuItem.create [
+                    MenuItem.header "_Preferences"
+                    MenuItem.onClick (fun _ -> preferencesIsOpen.Set true)
+                ]
+
+                MenuItem.create [
                     MenuItem.header "_Exit"
                     MenuItem.onClick exitApp
                 ]
@@ -102,9 +100,6 @@ module MainView =
                     MenuItem.header "_File"
                     MenuItem.viewItems fileItems
                 ]
-                // MenuItem.create [
-                //     MenuItem.header "Preferences"
-                // ]
             ]
 
             Border.create [
@@ -138,30 +133,29 @@ module MainView =
     let view () =
         Component(fun ctx ->
             let sourceDir = ctx.useState ""
+            let preferencesIsOpen = ctx.useState false
 
-            DockPanel.create [
-                DockPanel.children [
-                    Border.create [
-                        Border.dock Dock.Top
-                        Border.minWidth 50
-                        Border.child (fileHeader sourceDir)
+            let triggers = [ EffectTrigger.AfterChange sourceDir ]
+            let f() = printfn "Current source dir is %s" sourceDir.Current
+            ctx.useEffect(f, triggers)
+
+            Grid.create [
+                Grid.children [
+                    DockPanel.create [
+                        DockPanel.isEnabled (not preferencesIsOpen.Current)
+                        DockPanel.children [
+                            Border.create [
+                                Border.dock Dock.Top
+                                Border.minWidth 50
+                                Border.child (fileHeader preferencesIsOpen sourceDir)
+                            ]
+                            Border.create [
+                                Border.dock Dock.Top
+                                Border.child (Body.view sourceDir)
+                            ]
+                        ]
                     ]
-                    Border.create [
-                        Border.dock Dock.Bottom
-                        Border.child (footer sourceDir)
-                    ]
-                    Border.create [
-                        Border.dock Dock.Top
-                        Border.child (Body.view sourceDir)
-                    ]
-                    // Border.create [
-                    //     Border.dock Dock.Top
-                    //     Border.child (SongPlayer.view currentlyPlayingSongPath)
-                    // ]
-                    // Border.create [
-                    //     Border.dock Dock.Bottom
-                    //     Border.child (SongList.view sourceDir currentlyPlayingSongPath)
-                    // ]
+                    Views.PreferencesModal.view preferencesIsOpen sourceDir
                 ]
             ]
         )

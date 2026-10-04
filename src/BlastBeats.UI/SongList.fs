@@ -11,7 +11,11 @@ open Avalonia.FuncUI
 open Avalonia.FuncUI.DSL
 open Avalonia.Layout
 
+(*
 
+Old view - use SongTable.fs instead
+
+*)
 
 module SongList =
     open System.IO
