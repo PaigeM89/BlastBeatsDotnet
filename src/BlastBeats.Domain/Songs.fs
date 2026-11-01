@@ -33,6 +33,11 @@ module Songs =
             Genres = []
         }
 
+    let durationToDisplayString song = 
+        if song.Duration.Hours > 0
+        then song.Duration.ToString @"hh\:mm\:ss"
+        else song.Duration.ToString @"mm\:ss"
+
     let areSongsSameId s1 s2 = s1.Id = s2.Id
 
     let private stringToOption (str : string) =

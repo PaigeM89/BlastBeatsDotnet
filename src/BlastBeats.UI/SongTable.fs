@@ -17,6 +17,8 @@ open BlastBeats.UI.Components.ProDataGrid
 
 
 module SongTable =
+    open BlastBeats.Domain
+    open BlastBeats.Domain.AppState
     open System.IO
     open Avalonia.Threading
 
@@ -31,14 +33,12 @@ module SongTable =
                 | _ -> None
         | _ -> None
 
-    let view (songList : IReadable<MasterSongList option>) (currentlyPlayingSongPath : IWritable<string>) =
+    let view (appState: IReadable<AppState.AppState>) (currentlyPlayingSongPath : IWritable<string>) =
          Component.create("song-table", fun ctx ->
-            let songList = ctx.usePassedRead songList
+            let appState = ctx.usePassedRead appState
             let currentlyPlayingSongPath = ctx.usePassed currentlyPlayingSongPath
-            let songs =
-                match songList.Current with
-                | Some masterSongList -> getSongs masterSongList
-                | None -> [||]
+            // todo: this needs to update if the master song list changes
+            let songs = appState.Current.MasterSongList
 
             let optionalFieldTemplate field = 
                 TextBlock.create [
@@ -89,6 +89,12 @@ module SongTable =
                         DataGridColumn.header "Genre(s)"
                         DataGridTemplateColumn.cellTemplate (
                             DataTemplateView<Song>.create (fun song -> genresToSting song |> fieldTemplate)
+                        )
+                    ]
+                    DataGridTemplateColumn.create [
+                        DataGridColumn.header "Duration"
+                        DataGridTemplateColumn.cellTemplate (
+                            DataTemplateView<Song>.create (fun song -> song |> durationToDisplayString |> fieldTemplate)
                         )
                     ]
                 ]
