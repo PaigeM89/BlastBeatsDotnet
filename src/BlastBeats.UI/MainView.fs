@@ -10,6 +10,7 @@ open Avalonia.Layout
 open Avalonia.Threading
 
 module Body =
+    open BlastBeats.Domain
     open BlastBeats.Domain.AppSettings
     open BlastBeats.Domain.AppState
     open BlastBeats.Domain.Playlists
@@ -18,7 +19,6 @@ module Body =
         Component.create("body", fun ctx ->
             let appSettings = ctx.usePassedRead appSettings
             let appState = ctx.useState (AppState.Init())
-            let songList = ctx.useState None
             let currentlyPlayingSongPath = ctx.useState ""
 
             let isLoading = ctx.useState false
@@ -28,16 +28,21 @@ module Body =
                 | None -> ()
                 | Some sourceDir ->
                     isLoading.Set true
-                    let! masterSongList = createMasterSongList sourceDir
+                    let sw = System.Diagnostics.Stopwatch.StartNew()
+                    let! masterSongList = Songs.loadSongsFromDirectory sourceDir
                     Dispatcher.UIThread.Post(fun () ->
-                        songList.Set (Some masterSongList)
+                        AppState.filterAndSetMasterSongList masterSongList appState.Current |> appState.Set
+                        sw.Stop()
+                        printfn "Loading songs took %i ms" sw.ElapsedMilliseconds
                         isLoading.Set false
                     )
             }
 
             let triggers = [ EffectTrigger.AfterChange appSettings ]
-            let f() = loadSongDataAsync() |> Async.StartImmediate
-            ctx.useEffect(f, triggers)
+            ctx.useEffect(
+                (fun () -> loadSongDataAsync() |> Async.StartImmediate), 
+                triggers
+            )
 
             DockPanel.create [
                 DockPanel.children [
@@ -47,7 +52,7 @@ module Body =
                     ]
                     Border.create [
                         Border.dock Dock.Bottom
-                        Border.child (BlastBeats.UI.SongTable.view songList currentlyPlayingSongPath)
+                        Border.child (BlastBeats.UI.SongTable.view appState currentlyPlayingSongPath)
                     ]
                 ]
             ]
@@ -105,9 +110,12 @@ module MainView =
             let initTriggers = [ EffectTrigger.AfterInit ]
             let initAsync = 
                 async {
+                    let sw = System.Diagnostics.Stopwatch.StartNew()
                     let! loadedPrefs = AppSettings.initAppSettings()
                     Dispatcher.UIThread.Post(fun () ->
                         appSettings.Set loadedPrefs
+                        sw.Stop()
+                        printfn "Loading app settings took %i ms" sw.ElapsedMilliseconds
                     )
                 }
             ctx.useEffect(

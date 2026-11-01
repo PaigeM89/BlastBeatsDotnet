@@ -4,6 +4,10 @@ open System
 open System.IO
 open TagLib
 
+(*
+I don't think I need this file any more
+*)
+
 module Playlists =
     open Songs
 
@@ -19,7 +23,12 @@ module Playlists =
     type MasterSongList = {
         Songs : Song array
         Playlist : Playlist
-    }
+    } with
+        static member Empty() =
+            {
+                Songs = [||]
+                Playlist = AllSongs
+            }
 
     let getSongs masterSongList =
         match masterSongList.Playlist with
@@ -30,12 +39,3 @@ module Playlists =
                 Array.contains song.Id filter.SongIds
             )
 
-    let createMasterSongList sourceDir = async {
-        let! allSongs = Songs.loadSongsFromDirectory sourceDir
-
-        return 
-            {
-                Songs = allSongs
-                Playlist = AllSongs
-            }
-    }

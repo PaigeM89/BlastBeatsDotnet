@@ -31,7 +31,7 @@ module AppSettings =
         then
             async {
                 let! jsonString = File.ReadAllTextAsync settingsFilePath |> Async.AwaitTask
-                let newPrefs = JsonSerializer.Deserialize<AppSettings>(jsonString)
+                let newPrefs = JsonSerializer.Deserialize<AppSettings> jsonString
 
                 return newPrefs
             }
