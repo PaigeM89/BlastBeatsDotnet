@@ -28,12 +28,9 @@ module Body =
                 | None -> ()
                 | Some sourceDir ->
                     isLoading.Set true
-                    let sw = System.Diagnostics.Stopwatch.StartNew()
                     let! masterSongList = Songs.loadSongsFromDirectory sourceDir
                     Dispatcher.UIThread.Post(fun () ->
                         AppState.filterAndSetMasterSongList masterSongList appState.Current |> appState.Set
-                        sw.Stop()
-                        printfn "Loading songs took %i ms" sw.ElapsedMilliseconds
                         isLoading.Set false
                     )
             }
@@ -51,8 +48,12 @@ module Body =
                         Border.child (SongPlayer.view appState currentlyPlayingSongPath)
                     ]
                     Border.create [
+                        Border.dock Dock.Left
+                        Border.child (Playlists.view appState)
+                    ]
+                    Border.create [
                         Border.dock Dock.Bottom
-                        Border.child (BlastBeats.UI.SongTable.view appState currentlyPlayingSongPath)
+                        Border.child (SongTable.view appState currentlyPlayingSongPath)
                     ]
                 ]
             ]
@@ -110,12 +111,9 @@ module MainView =
             let initTriggers = [ EffectTrigger.AfterInit ]
             let initAsync = 
                 async {
-                    let sw = System.Diagnostics.Stopwatch.StartNew()
                     let! loadedPrefs = AppSettings.initAppSettings()
                     Dispatcher.UIThread.Post(fun () ->
                         appSettings.Set loadedPrefs
-                        sw.Stop()
-                        printfn "Loading app settings took %i ms" sw.ElapsedMilliseconds
                     )
                 }
             ctx.useEffect(

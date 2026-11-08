@@ -10,27 +10,38 @@ module AppState =
         Name : string
         Id : Guid
         SongIds : uint64 array
-    }
-
-    type Playlist =
-    | AllSongs
-    // | SearchResultPlaylist
-    | FilteredPlaylist of FilteredPlaylist
+    } with
+        static member New() = {
+            Name = "New Playlist"
+            Id = Guid.NewGuid()
+            SongIds = [||]
+        }
 
     type AppState = {
         SongPlayer : SongPlayerState
         MasterSongList : Songs.Song array
-        Playlists : Playlist array
+        FilteredPlaylists : FilteredPlaylist array
         CurrentlyPlayingPlaylistId : Guid option
         CurrentlyViewingPlaylistId : Guid option
     } with
         static member Init() = {
             SongPlayer = SongPlayerState.Init()
             MasterSongList = [||]
-            Playlists = [||]
+            FilteredPlaylists = [||]
             CurrentlyPlayingPlaylistId = None
             CurrentlyViewingPlaylistId = None
         }
+
+        member this.GetMasterSongPlaylist() = 
+            {
+                Name = "All Songs"
+                Id = Guid.Empty
+                SongIds = this.MasterSongList |> Array.map (fun s -> s.Id)
+            }
+
+        member this.AllPlaylists = 
+            Array.append [|this.GetMasterSongPlaylist() |] this.FilteredPlaylists
+
 
     let filterAndSetMasterSongList songResults (appState : AppState) =
         let filteredSongList =
@@ -50,7 +61,7 @@ module AppState =
             {
                 SongPlayer = SongPlayerState.Init()
                 MasterSongList = [||]
-                Playlists = [||]
+                FilteredPlaylists = [||]
                 CurrentlyPlayingPlaylistId = None
                 CurrentlyViewingPlaylistId = None
             }
@@ -61,3 +72,7 @@ module AppState =
 
     let setMasterSongList masterSongList appState =
         { appState with MasterSongList = masterSongList }
+
+    let addNewPlaylist appState = 
+        let playlists = Array.append appState.FilteredPlaylists [| (FilteredPlaylist.New()) |]
+        { appState with FilteredPlaylists = playlists }
