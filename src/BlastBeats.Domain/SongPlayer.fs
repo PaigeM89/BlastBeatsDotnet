@@ -18,15 +18,17 @@ module SongPlayer =
         Player : WasapiPlayer option
         State : CurrentPlayerState
         Song : Songs.Song option
-        PreviousSong : Songs.Song option
-        NextSong : Songs.Song option
+        CurrentSongIndex : int option
+        // PreviousSong : Songs.Song option
+        // NextSong : Songs.Song option
     } with
         static member Init() = {
             Player = None
             State = Paused
             Song = None
-            PreviousSong = None
-            NextSong = None
+            CurrentSongIndex = None
+            // PreviousSong = None
+            // NextSong = None
         }
 
     let loadAndSetSongData songPath state =
@@ -79,22 +81,22 @@ module SongPlayer =
             { state with State = Playing }
         | _ -> state
 
-    let playNextSong state =
-        match state.Player, state.NextSong with
-        | Some player, Some nextSong ->
-            if state.State = CurrentPlayerState.Playing
-            then
-                player.Pause()
-                player.Stop()
-                player.Dispose()
-                initPlayer nextSong.Path state
-            else 
-                player.Stop()
-                player.Dispose()
-                initPlayer nextSong.Path state
-        | None, Some nextSong ->
-            initPlayer nextSong.Path state
-        | _ -> state
+    // let playNextSong state =
+    //     match state.Player, state.NextSong with
+    //     | Some player, Some nextSong ->
+    //         if state.State = CurrentPlayerState.Playing
+    //         then
+    //             player.Pause()
+    //             player.Stop()
+    //             player.Dispose()
+    //             initPlayer nextSong.Path state
+    //         else 
+    //             player.Stop()
+    //             player.Dispose()
+    //             initPlayer nextSong.Path state
+    //     | None, Some nextSong ->
+    //         initPlayer nextSong.Path state
+    //     | _ -> state
 
     
 

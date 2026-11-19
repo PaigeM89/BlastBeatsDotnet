@@ -19,7 +19,6 @@ module Body =
         Component.create("body", fun ctx ->
             let appSettings = ctx.usePassedRead appSettings
             let appState = ctx.useState (AppState.Init())
-            let currentlyPlayingSongPath = ctx.useState ""
 
             let isLoading = ctx.useState false
 
@@ -45,7 +44,7 @@ module Body =
                 DockPanel.children [
                     Border.create [
                         Border.dock Dock.Top
-                        Border.child (SongPlayer.view appState currentlyPlayingSongPath)
+                        Border.child (SongPlayer.view appState)
                     ]
                     Border.create [
                         Border.dock Dock.Left
@@ -53,7 +52,7 @@ module Body =
                     ]
                     Border.create [
                         Border.dock Dock.Bottom
-                        Border.child (SongTable.view appState currentlyPlayingSongPath)
+                        Border.child (SongTable.view appState)
                     ]
                 ]
             ]

@@ -33,10 +33,9 @@ module SongTable =
                 | _ -> None
         | _ -> None
 
-    let view (appState: IReadable<AppState.AppState>) (currentlyPlayingSongPath : IWritable<string>) =
+    let view (appState: IWritable<AppState.AppState>) =
          Component.create("song-table", fun ctx ->
-            let appState = ctx.usePassedRead appState
-            let currentlyPlayingSongPath = ctx.usePassed currentlyPlayingSongPath
+            let appState = ctx.usePassed appState
             // todo: this needs to update if the master song list changes
             let songs = appState.Current.MasterSongList
 
@@ -56,7 +55,9 @@ module SongTable =
                 DataGrid.useLogicalScrollable true
                 DataGrid.onDoubleTapped (fun e ->
                     match trySongFromDoubleTap e with
-                    | Some song -> currentlyPlayingSongPath.Set song.Path
+                    | Some song ->
+                        let newAppState = AppState.setCurrentPlayingSong song 0 appState.Current
+                        appState.Set newAppState
                     | None -> ()
                 )
                 DataGrid.items songs

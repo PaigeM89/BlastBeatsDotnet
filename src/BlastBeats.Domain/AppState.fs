@@ -76,3 +76,10 @@ module AppState =
     let addNewPlaylist appState = 
         let playlists = Array.append appState.FilteredPlaylists [| (FilteredPlaylist.New()) |]
         { appState with FilteredPlaylists = playlists }
+
+    let setCurrentPlayingSong (song : Songs.Song) songIndex appState =
+        let newPlayer = 
+            { playSong song.Path appState.SongPlayer with
+                CurrentSongIndex = Some songIndex
+            }
+        { appState with SongPlayer = newPlayer }

@@ -56,20 +56,9 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let view (appState : IWritable<AppState>) (selectedSongPath : IReadable<string>) =
+    let view (appState : IWritable<AppState>)  = //(selectedSongPath : IReadable<string>) =
         Component.create ("songplayer", fun ctx ->
             let appState = ctx.usePassed appState
-            // it is much harder to know when to reset or change the song when this property is wrapped by another object,
-            // so tracking it directly lets us know when an action is intended vs. not intended
-            let selectedSongPath = ctx.usePassedRead selectedSongPath
-
-            let triggers = [ EffectTrigger.AfterChange selectedSongPath ]
-            let f() =
-                let newPlayer = playSong selectedSongPath.Current appState.Current.SongPlayer
-                { appState.Current with SongPlayer = newPlayer } |> appState.Set
-            ctx.useEffect(
-                f, triggers
-            )
 
             // Read player.Current when clicked. A handler captured from an earlier
             // render would otherwise keep pausing after the icon has switched to Play.
