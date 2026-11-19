@@ -1,5 +1,6 @@
 namespace BlastBeats.UI
 
+open System
 open BlastBeats.Domain
 open BlastBeats.Domain.AppState
 open BlastBeats.Domain.Songs
@@ -22,35 +23,64 @@ module PlaylistDatagrid =
 
     let view (appState : IWritable<AppState>) = Component.create("playlists-datagrid", fun ctx ->
         let appState = ctx.usePassed appState
+        let editPlaylistNameId = ctx.useState None
 
         let playlists = appState.Current.AllPlaylists
 
-        let optionalFieldTemplate field = 
-            TextBlock.create [
-                TextBlock.foreground "White"
-                TextBlock.text (field |> Option.defaultValue "-")
-                TextBlock.verticalAlignment VerticalAlignment.Center
+        let updatePlaylistName playlistId (newName : string) =
+            let updatedName, finishEdit = 
+                if newName.EndsWith '\n'
+                then newName.Remove (newName.Length - 1), true
+                else newName, false
+            let playlists =
+                appState.Current.FilteredPlaylists
+                |> Array.map (fun fp ->
+                    if fp.Id = playlistId then { fp with Name = updatedName } else fp
+                )
+            { appState.Current with FilteredPlaylists = playlists } |> appState.Set
+            if finishEdit
+            then None |> editPlaylistNameId.Set
+
+        let nameFieldTemplate (playlist : FilteredPlaylist) =
+            Border.create [
+                Border.child(
+                    TextBlock.create [
+                        TextBlock.foreground "White"
+                        TextBlock.text $"{playlist.Name} ({playlist.SongIds |> Array.length} songs)"
+                        TextBlock.verticalAlignment VerticalAlignment.Center
+                        TextBlock.onDoubleTapped (fun _ ->
+                            editPlaylistNameId.Set (Some playlist.Id)
+                        )
+                    ]
+                )
             ]
-        let fieldTemplate field =
-            optionalFieldTemplate (Some field)
+
+        let nameTemplate (playlist : FilteredPlaylist) =
+            match editPlaylistNameId.Current with
+            | None -> nameFieldTemplate playlist
+            | Some editingPlaylistNameId when editingPlaylistNameId <> playlist.Id -> 
+                nameFieldTemplate playlist
+            | Some editingPlyalistNameId ->
+                Border.create [
+                    Border.child(
+                        TextBox.create [
+                            TextBox.text playlist.Name
+                            TextBox.onTextChanged (fun s -> updatePlaylistName editingPlyalistNameId s)
+                        ]
+                    )
+                ]
 
         DataGrid.create [
-                DataGrid.canUserReorderColumns true
-                DataGrid.canUserResizeColumns true
+                DataGrid.canUserReorderColumns false
+                DataGrid.canUserResizeColumns false
                 DataGrid.canUserSortColumns true
                 DataGrid.useLogicalScrollable true
                 DataGrid.items playlists
                 DataGrid.columns [
                     DataGridTemplateColumn.create [
-                        DataGridColumn.header "Name"
+                        DataGridColumn.header "Playlist"
                         DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<AppState.FilteredPlaylist>.create (fun pl -> pl.Name |> fieldTemplate)
-                        )
-                    ]
-                    DataGridTemplateColumn.create [
-                        DataGridColumn.header "Songs"
-                        DataGridTemplateColumn.cellTemplate (
-                            DataTemplateView<AppState.FilteredPlaylist>.create (fun pl -> pl.SongIds |> Array.length |> string |> fieldTemplate)
+                            DataTemplateView<AppState.FilteredPlaylist>.create nameTemplate
                         )
                     ]
                 ]
