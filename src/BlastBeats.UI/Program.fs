@@ -31,9 +31,15 @@ type App() =
         | _ -> ()
 
 module Program =
+    open Optris.Icons.Avalonia
+    open Optris.Icons.Avalonia.FontAwesome7
 
     [<EntryPoint>]
     let main(args: string[]) =
+        IconProvider.Current
+            .Register<FontAwesome7IconProvider>()
+            |> ignore
+
         AppBuilder
             .Configure<App>()
             .UsePlatformDetect()
