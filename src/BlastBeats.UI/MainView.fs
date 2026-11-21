@@ -41,6 +41,7 @@ module Body =
             )
 
             DockPanel.create [
+                DockPanel.background "LightGray"
                 DockPanel.children [
                     Border.create [
                         Border.dock Dock.Top
@@ -48,10 +49,16 @@ module Body =
                     ]
                     Border.create [
                         Border.dock Dock.Left
+                        Border.cornerRadius (CornerRadius 12.0)
+                        Border.clipToBounds true
+                        Border.margin (10.0, 0.0, 0.0, 20.0)
                         Border.child (Playlists.view appState)
                     ]
                     Border.create [
                         Border.dock Dock.Bottom
+                        Border.cornerRadius (CornerRadius 12.0)
+                        Border.clipToBounds true
+                        Border.margin (20.0, 0, 20.0, 20.0)
                         Border.child (SongTable.view appState)
                     ]
                 ]

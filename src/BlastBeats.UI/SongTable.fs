@@ -21,6 +21,12 @@ module SongTable =
     open BlastBeats.Domain.AppState
     open System.IO
     open Avalonia.Threading
+    open Avalonia.Media
+
+    let private alternatingRowStyle =
+        let style = Style(fun s -> s.OfType<DataGridRow>().NthChild(2, 0))
+        style.Setters.Add(Setter(DataGridRow.BackgroundProperty, SolidColorBrush(Color.Parse("#15808080"))))
+        style
 
     let private trySongFromDoubleTap (e: TappedEventArgs) =
         match e.Source with
@@ -53,6 +59,9 @@ module SongTable =
                 DataGrid.canUserResizeColumns true
                 DataGrid.canUserSortColumns true
                 DataGrid.useLogicalScrollable true
+                DataGrid.background "DarkGray"
+                DataGrid.styles [ (alternatingRowStyle :> IStyle) ]
+                
                 DataGrid.onDoubleTapped (fun e ->
                     match trySongFromDoubleTap e with
                     | Some song ->

@@ -95,9 +95,8 @@ module Playlists =
             appState.Set <| AppState.addNewPlaylist appState.Current
         
         Border.create [
-            Border.background "LightGray"
             Border.horizontalAlignment HorizontalAlignment.Stretch
-            Border.minHeight 20.0
+            Border.minHeight 40.0
             Visual.clipToBounds false
             Border.child (
                 StackPanel.create [
@@ -123,22 +122,18 @@ module Playlists =
 
     let view (appState : IWritable<AppState>) = Component.create("playlists", fun ctx ->
         DockPanel.create [
+            DockPanel.background "DarkGray"
             DockPanel.children [
                 Border.create [
-                    Border.dock Dock.Top
-                    Border.child (
-                        TextBlock.create [
-                            TextBlock.text "Playlists"
-                            TextBlock.fontSize 22.0
-                            TextBlock.horizontalAlignment HorizontalAlignment.Center
-                        ]
-                    )
-                ]
-                Border.create [
+                    Border.minWidth 200.0
+                    Border.background "DarkGray"
                     Border.child (playlistControls appState)
                     Border.dock Dock.Bottom
                 ]
                 Border.create [
+                    Border.minWidth 200.0
+                    Border.cornerRadius (CornerRadius 12.0)
+                    Border.clipToBounds true
                     Border.child (PlaylistDatagrid.view appState)
                     Border.dock Dock.Top
                 ]
