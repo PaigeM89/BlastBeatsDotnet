@@ -8,7 +8,6 @@ open Avalonia.Controls.ApplicationLifetimes
 open Avalonia.Platform.Storage
 open Avalonia.Controls
 open Avalonia.Controls.Primitives
-open Avalonia.Controls.Shapes
 open Avalonia.Controls.Templates
 open Avalonia.Styling
 open Avalonia.FuncUI
@@ -16,23 +15,24 @@ open Avalonia.FuncUI.DSL
 open Avalonia.Input
 open Avalonia.Layout
 open Avalonia.Media
+open BlastBeats.UI.Components
+open Optris.Icons.Avalonia
 
 module SongPlayer =
 
-    let private mediaIcon (geometry : string) =
-        Path.create [
-            Layoutable.width 20.0
-            Layoutable.height 20.0
-            Layoutable.margin (Thickness(4.0, 0.0, 0.0, 0.0))
-            Shape.stretch Stretch.Uniform
-            Shape.fill Brushes.Black
-            Layoutable.horizontalAlignment HorizontalAlignment.Center
-            Layoutable.verticalAlignment VerticalAlignment.Center
-            Path.data (Geometry.Parse geometry)
+    let private playIcon () =
+        Icon.create [
+            Icon.value "fa7-solid fa7-play"
+            Icon.fontSize 20.0
+            Icon.foreground Brushes.Black
         ]
 
-    let private playIcon () = mediaIcon "M0,0 L0,12 L10,6 Z"
-    let private pauseIcon () = mediaIcon "M1,0 H4 V12 H1 Z M7,0 H10 V12 H7 Z"
+    let private pauseIcon () =
+        Icon.create [
+            Icon.value "fa7-solid fa7-pause"
+            Icon.fontSize 20.0
+            Icon.foreground Brushes.Black
+        ]
 
     let private buttonSize = 60.0
 
