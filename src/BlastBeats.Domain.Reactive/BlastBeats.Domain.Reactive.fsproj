@@ -12,7 +12,7 @@
     <Compile Include="AppSettings.fs" />
     <Compile Include="SongLoading.fs" />
     <Compile Include="Playback.fs" />
-    <Compile Include="Library.fs" />
+    <Compile Include="AppState.fs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Ranvier" Version="0.2.1" />

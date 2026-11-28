@@ -5,8 +5,8 @@ open System.Threading.Tasks
 open BlastBeats.Domain.Reactive.Types
 open Ranvier
 
-module Library =
-    type Nodes = {
+module AppState =
+    type State = {
         Settings : AsyncMemo<AppSettings>
         Songs : AsyncMemo<Song array>
     }

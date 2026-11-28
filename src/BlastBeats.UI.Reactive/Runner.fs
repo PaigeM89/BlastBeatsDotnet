@@ -20,7 +20,7 @@ module Runner =
         let graph = new Graph (GraphOptions.Default.WithDispatcher ui)
 
         graph.Run (fun () ->
-            let library = Library.create ()
+            let library = AppState.create ()
             let playback = createSignal <| Playback.Default()
             let sort = createSignal None
             let order = createSignal Array.empty<Song>
@@ -49,7 +49,7 @@ module Runner =
                     | _ -> ()
 
                 if Dispatcher.UIThread.CheckAccess() then advance ()
-                else Dispatcher.UIThread.Post(advance)
+                else Dispatcher.UIThread.Post advance
 
             createEffect (fun () ->
                 let currentSort = sort.Value

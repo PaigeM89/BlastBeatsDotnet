@@ -32,29 +32,6 @@ module RootViews =
             StackPanel.onDoubleTapped (fun _ -> onPlay song.Id)
         ]
 
-    let songsView (reading : Reading<Song array>) (onPlay : uint64 -> unit) : IView =
-        match reading with
-        | Pending ->
-            message "Loading songs…" :> IView
-        | Failed error ->
-            message error.Message :> IView
-        | Ready songs when Array.isEmpty songs ->
-            message "No songs" :> IView
-        | Ready songs ->
-            ScrollViewer.create [
-                ScrollViewer.content (
-                    StackPanel.create [
-                        StackPanel.margin 8.0
-                        StackPanel.children (
-                            songs
-                            |> Array.map (fun song -> songRow song onPlay :> IView)
-                            |> List.ofArray
-                        )
-                    ]
-                )
-            ]
-            :> IView
-
     let songsTableView
         (reading : Reading<Song array>)
         (rows : Song array)
