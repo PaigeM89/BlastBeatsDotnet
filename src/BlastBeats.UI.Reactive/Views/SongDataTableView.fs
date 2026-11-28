@@ -174,6 +174,7 @@ module SongDataTableView =
         (sort : SongSort option)
         (onPlay : Song -> unit)
         (onVisibleOrder : SongSort option -> Song array -> unit)
+        (enabled : bool)
         =
         let optionalFieldTemplate field = 
             TextBlock.create [
@@ -185,6 +186,7 @@ module SongDataTableView =
             optionalFieldTemplate (Some field)
 
         DataGrid.create [
+            Control.isEnabled enabled
             DataGrid.canUserReorderColumns true
             DataGrid.canUserResizeColumns true
             DataGrid.canUserSortColumns true

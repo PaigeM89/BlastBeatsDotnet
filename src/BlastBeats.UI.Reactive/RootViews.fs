@@ -9,14 +9,51 @@ module RootViews =
     open Avalonia
     open Avalonia.Controls
     open Avalonia.Layout
+    open Avalonia.Media
     open Avalonia.FuncUI.DSL
     open Avalonia.FuncUI.Types
 
-    let private message text =
-        TextBlock.create [
-            TextBlock.margin 8.0
-            TextBlock.text text
+    let private loadingModal text =
+        Border.create [
+            Border.horizontalAlignment HorizontalAlignment.Stretch
+            Border.verticalAlignment VerticalAlignment.Stretch
+            Border.background "#80000000"
+            Border.isHitTestVisible true
+            Border.child (
+                Border.create [
+                    Border.horizontalAlignment HorizontalAlignment.Center
+                    Border.verticalAlignment VerticalAlignment.Center
+                    Border.minWidth 240.0
+                    Border.maxWidth 520.0
+                    Border.padding 24.0
+                    Border.cornerRadius 8.0
+                    Border.background "#2d2d30"
+                    Border.borderBrush "#6a6a6a"
+                    Border.borderThickness 1.0
+                    Border.child (
+                        TextBlock.create [
+                            TextBlock.foreground "White"
+                            TextBlock.text text
+                            TextBlock.textWrapping TextWrapping.Wrap
+                            TextBlock.horizontalAlignment HorizontalAlignment.Center
+                        ]
+                    )
+                ]
+            )
         ]
+
+    // make sure to use a single grid and add the overlay; trying to create multiple grids
+    // causes issues due to shared resources.
+    let private songsGrid rows sort onPlay onVisibleOrder enabled overlayText =
+        Grid.create [
+            Grid.children [
+                yield SongDataTableView.songsDataTableView rows sort onPlay onVisibleOrder enabled
+                match overlayText with
+                | Some text -> yield loadingModal text
+                | None -> ()
+            ]
+        ]
+        :> IView
 
     let songRow song (onPlay : uint64 -> unit) =
         StackPanel.create [
@@ -41,14 +78,11 @@ module RootViews =
         : IView =
         match reading with
         | Pending ->
-            message "Loading songs…" :> IView
+            songsGrid rows sort onPlay onVisibleOrder false (Some "Loading")
         | Failed error ->
-            message error.Message :> IView
-        | Ready songs when Array.isEmpty songs ->
-            message "No songs" :> IView
+            songsGrid rows sort onPlay onVisibleOrder false (Some error.Message)
         | Ready _ ->
-            SongDataTableView.songsDataTableView rows sort onPlay onVisibleOrder
-            :> IView
+            songsGrid rows sort onPlay onVisibleOrder true None
 
     let appView
         (reading : Reading<Song array>)
@@ -59,14 +93,14 @@ module RootViews =
         (onToggle : unit -> unit)
         (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
         : IView =
-        DockPanel.create [
-            DockPanel.children [
-                Border.create [
-                    Border.dock Dock.Top
-                    Visual.clipToBounds false
-                    Border.child (SongPlayer.songPlayerView playback onToggle)
+            DockPanel.create [
+                DockPanel.children [
+                    Border.create [
+                        Border.dock Dock.Top
+                        Visual.clipToBounds false
+                        Border.child (SongPlayer.songPlayerView playback onToggle)
+                    ]
+                    songsTableView reading rows sort onPlay onVisibleOrder
                 ]
-                songsTableView reading rows sort onPlay onVisibleOrder
             ]
-        ]
-        :> IView
+            :> IView
