@@ -20,7 +20,7 @@ module Runner =
 
         graph.Run (fun () ->
             let library = Library.create ()
-            let playback = createSignal Playback.none
+            let playback = createSignal <| Playback.Default()
             onCleanup (fun () -> Playback.release playback.Peek)
 
             createEffect (fun () ->
