@@ -44,6 +44,25 @@ module ProDataGrid =
             static member canUserSortColumns<'t when 't :> DataGrid>(value: bool) : IAttr<'t> =
                 AttrBuilder<'t>.CreateProperty<bool>(DataGrid.CanUserSortColumnsProperty, value, ValueNone)
 
+            static member isMultiSortEnabled<'t when 't :> DataGrid>(value: bool) : IAttr<'t> =
+                let getter : 't -> bool = fun grid -> grid.IsMultiSortEnabled
+                let setter : 't * bool -> unit = fun (grid, value) -> grid.IsMultiSortEnabled <- value
+
+                AttrBuilder<'t>.CreateProperty<bool>(
+                    "IsMultiSortEnabled",
+                    value,
+                    ValueSome getter,
+                    ValueSome setter,
+                    ValueNone,
+                    fun () -> false)
+
+            static member onSorting<'t when 't :> DataGrid>
+                (func: DataGridColumnEventArgs -> unit, ?subPatchOptions) =
+                AttrBuilder<'t>.CreateSubscription<DataGridColumnEventArgs>(
+                    DataGrid.SortingEvent,
+                    func,
+                    ?subPatchOptions = subPatchOptions)
+
             static member selectedIndex<'t when 't :> DataGrid>(index: int) : IAttr<'t> =
                 AttrBuilder<'t>.CreateProperty<int>(DataGrid.SelectedIndexProperty, index, ValueNone)
 
@@ -120,6 +139,51 @@ module ProDataGrid =
 
             static member isVisible<'t when 't :> DataGridColumn>(value: bool) : IAttr<'t> =
                 AttrBuilder<'t>.CreateProperty<bool>(DataGridColumn.IsVisibleProperty, value, ValueNone)
+
+            static member canUserSort<'t when 't :> DataGridColumn>(value: bool) : IAttr<'t> =
+                let getter : 't -> bool = fun column -> column.CanUserSort
+                let setter : 't * bool -> unit = fun (column, value) -> column.CanUserSort <- value
+
+                AttrBuilder<'t>.CreateProperty<bool>(
+                    "CanUserSort",
+                    value,
+                    ValueSome getter,
+                    ValueSome setter,
+                    ValueNone,
+                    fun () -> true)
+
+            static member columnKey<'t when 't :> DataGridColumn>(value: obj) : IAttr<'t> =
+                let getter : 't -> obj = fun column -> column.ColumnKey
+                let setter : 't * obj -> unit = fun (column, value) -> column.ColumnKey <- value
+
+                AttrBuilder<'t>.CreateProperty<obj>(
+                    "ColumnKey",
+                    value,
+                    ValueSome getter,
+                    ValueSome setter,
+                    ValueNone,
+                    fun () -> null)
+
+            static member customSortComparer<'t when 't :> DataGridColumn>(value: System.Collections.IComparer) : IAttr<'t> =
+                let getter : 't -> System.Collections.IComparer = fun column -> column.CustomSortComparer
+                let setter : 't * System.Collections.IComparer -> unit =
+                    fun (column, value) -> column.CustomSortComparer <- value
+
+                AttrBuilder<'t>.CreateProperty<System.Collections.IComparer>(
+                    "CustomSortComparer",
+                    value,
+                    ValueSome getter,
+                    ValueSome setter,
+                    ValueNone,
+                    fun () -> null)
+
+            static member sortDirection<'t when 't :> DataGridColumn>
+                (value: System.Nullable<System.ComponentModel.ListSortDirection>)
+                : IAttr<'t> =
+                AttrBuilder<'t>.CreateProperty<System.Nullable<System.ComponentModel.ListSortDirection>>(
+                    DataGridColumn.SortDirectionProperty,
+                    value,
+                    ValueNone)
 
             static member isReadOnly<'t when 't :> DataGridColumn>(value: bool) : IAttr<'t> =
                 let getter : 't -> bool = fun column -> column.IsReadOnly

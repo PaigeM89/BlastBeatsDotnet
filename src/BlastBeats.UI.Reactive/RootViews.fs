@@ -55,7 +55,13 @@ module RootViews =
             ]
             :> IView
 
-    let songsTableView (reading : Reading<Song array>) (onPlay : Song -> unit) : IView =
+    let songsTableView
+        (reading : Reading<Song array>)
+        (rows : Song array)
+        (sort : SongDataTableView.SongSort option)
+        (onPlay : Song -> unit)
+        (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
+        : IView =
         match reading with
         | Pending ->
             message "Loading songs…" :> IView
@@ -63,15 +69,18 @@ module RootViews =
             message error.Message :> IView
         | Ready songs when Array.isEmpty songs ->
             message "No songs" :> IView
-        | Ready songs ->
-            SongDataTableView.songsDataTableView songs onPlay
+        | Ready _ ->
+            SongDataTableView.songsDataTableView rows sort onPlay onVisibleOrder
             :> IView
 
     let appView
         (reading : Reading<Song array>)
+        (rows : Song array)
         (playback : Playback)
+        (sort : SongDataTableView.SongSort option)
         (onPlay : Song -> unit)
         (onToggle : unit -> unit)
+        (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
         : IView =
         DockPanel.create [
             DockPanel.children [
@@ -80,7 +89,7 @@ module RootViews =
                     Visual.clipToBounds false
                     Border.child (SongPlayer.songPlayerView playback onToggle)
                 ]
-                songsTableView reading onPlay
+                songsTableView reading rows sort onPlay onVisibleOrder
             ]
         ]
         :> IView

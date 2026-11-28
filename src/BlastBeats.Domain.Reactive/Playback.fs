@@ -4,27 +4,25 @@ open BlastBeats.Domain.Reactive.Types
 open NAudio.SoundFile
 open NAudio.Wave
 
-// [<Sealed>]
-// type Playback internal (player: WasapiPlayer option, state: SongPlayingState, song: Song option) =
-//     member _.State = state
-//     member _.Song = song
-//     member internal _.Player = player
-
 type Playback = {
     Player : WasapiPlayer option
     State : SongPlayingState
     Song : Song option
+    /// A flag to determine if the OnEnded action should be invoked.
+    mutable SuppressEnded : bool
 } with
     static member Default() = {
         Player = None
         State = SongPlayingState.Paused
         Song = None
+        SuppressEnded = false
     }
 
-    static member Start player song = {
+    static member Start player song suppressEnded = {
         Player = Some player
         State = SongPlayingState.Playing
         Song = Some song
+        SuppressEnded = suppressEnded
     }
 
     member this.Pause() = { this with State = SongPlayingState.Paused }
@@ -36,30 +34,35 @@ module Playback =
         match playback.Player with
         | None -> ()
         | Some player ->
-            match playback.State with
-            | SongPlayingState.Playing ->
+            // Stop() also raises PlaybackStopped. Suppress that so a song change
+            // or shutdown does not advance the queue.
+            playback.SuppressEnded <- true
+            if player.PlaybackState = PlaybackState.Playing then
                 player.Pause()
+            if player.PlaybackState <> PlaybackState.Stopped then
                 player.Stop()
-                player.Dispose()
-            | SongPlayingState.Paused ->
-                player.Stop()
-                player.Dispose()
+            player.Dispose()
 
-    let private start (song: Song) =
+    let private start (playback : Playback) (song: Song) (onEnded: unit -> unit) =
         let reader = new SoundFileReader(song.Path)
         let outputDevice = (new WasapiPlayerBuilder()).Build()
+        // Raised on the audio thread when the reader ends, and also after Stop().
+        outputDevice.PlaybackStopped.Add(fun args ->
+            if not playback.SuppressEnded || isNull args.Exception then
+                onEnded ()
+            )
         outputDevice.Init reader
         outputDevice.Play()
-        //Playback(Some outputDevice, SongPlayingState.Playing, Some song)
-        Playback.Start outputDevice song
+        Playback.Start outputDevice song false
 
     // A second request for the song already loaded leaves pause and position alone.
-    let play (song: Song) (playback: Playback) =
-        match playback.Song with
-        | Some current when current.Id = song.Id -> playback
+    // The same song with no device starts again, so Play works after the queue stops.
+    let play (song: Song) (onEnded: unit -> unit) (playback: Playback) =
+        match playback.Song, playback.Player with
+        | Some current, Some _ when current.Id = song.Id -> playback
         | _ ->
             stopDevice playback
-            start song
+            start playback song onEnded
 
     let pause (playback: Playback) =
         match playback.Player with
@@ -67,16 +70,21 @@ module Playback =
         | Some player ->
             player.Pause()
             playback.Pause()
-            //Playback(Some player, SongPlayingState.Paused, playback.Song)
             
 
     let resume (playback: Playback) =
         match playback.Player, playback.State with
         | Some player, SongPlayingState.Paused ->
             player.Play()
-            //Playback(Some player, SongPlayingState.Playing, playback.Song)
             playback.Play()
         | _ -> playback
+
+    // The device has already stopped at the end of the last row.
+    let complete (playback: Playback) =
+        stopDevice playback
+        { playback with
+            Player = None
+            State = SongPlayingState.Paused }
 
     let release (playback: Playback) =
         stopDevice playback

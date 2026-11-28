@@ -4,6 +4,7 @@ open Avalonia.Threading
 open Avalonia.FuncUI.Hosts
 open BlastBeats.Domain.Reactive
 open BlastBeats.Domain.Reactive.Types
+open BlastBeats.UI.Reactive.Views
 open Ranvier
 
 type Runner = {
@@ -21,20 +22,79 @@ module Runner =
         graph.Run (fun () ->
             let library = Library.create ()
             let playback = createSignal <| Playback.Default()
+            let sort = createSignal None
+            let order = createSignal Array.empty<Song>
             onCleanup (fun () -> Playback.release playback.Peek)
 
+            let setOrder next =
+                if not (SongDataTableView.sameOrder order.Peek next) then
+                    order.Value <- next
+
+            let tryNext (song : Song) =
+                let queue = order.Peek
+                match Array.tryFindIndex (fun queued -> queued.Id = song.Id) queue with
+                | Some index when index + 1 < queue.Length -> Some queue[index + 1]
+                | _ -> None
+
+            let rec onEnded () =
+                let advance () =
+                    let current = playback.Peek
+                    match current.State, current.Song with
+                    | Playing, Some song ->
+                        match tryNext song with
+                        | Some next ->
+                            playback.Value <- Playback.play next onEnded playback.Peek
+                        | None ->
+                            playback.Value <- Playback.complete playback.Peek
+                    | _ -> ()
+
+                if Dispatcher.UIThread.CheckAccess() then advance ()
+                else Dispatcher.UIThread.Post(advance)
+
             createEffect (fun () ->
+                let currentSort = sort.Value
+                let reading = library.Songs.TryValue
+                let rows =
+                    match reading with
+                    | Ready songs ->
+                        let published = order.Value
+                        if SongDataTableView.sameSongs published songs then
+                            published
+                        else
+                            let arranged = SongDataTableView.arrange songs currentSort
+                            setOrder arranged
+                            arranged
+                    | _ ->
+                        setOrder Array.empty
+                        Array.empty
+
                 let onPlay song =
-                    playback.Value <- Playback.play song playback.Value
+                    playback.Value <- Playback.play song onEnded playback.Peek
 
                 let onToggle () =
                     playback.Value <-
-                        match playback.Value.State with
-                        | Playing -> Playback.pause playback.Value
-                        | Paused -> Playback.resume playback.Value
+                        match playback.Peek with
+                        | current when current.State = Playing -> Playback.pause current
+                        | current ->
+                            match current.Player, current.Song with
+                            | None, Some song -> Playback.play song onEnded current
+                            | _ -> Playback.resume current
+
+                let onVisibleOrder nextSort visible =
+                    if sort.Peek <> nextSort then
+                        sort.Value <- nextSort
+                    if not (Array.isEmpty visible) then
+                        setOrder visible
 
                 let view =
-                    RootViews.appView library.Songs.TryValue playback.Value onPlay onToggle
+                    RootViews.appView
+                        reading
+                        rows
+                        playback.Value
+                        currentSort
+                        onPlay
+                        onToggle
+                        onVisibleOrder
 
                 (host :> IViewHost).Update (Some view)
             )
