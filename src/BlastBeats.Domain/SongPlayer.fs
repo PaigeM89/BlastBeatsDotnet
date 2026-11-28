@@ -19,16 +19,12 @@ module SongPlayer =
         State : CurrentPlayerState
         Song : Songs.Song option
         CurrentSongIndex : int option
-        // PreviousSong : Songs.Song option
-        // NextSong : Songs.Song option
     } with
         static member Init() = {
             Player = None
             State = Paused
             Song = None
             CurrentSongIndex = None
-            // PreviousSong = None
-            // NextSong = None
         }
 
     let loadAndSetSongData songPath state =
@@ -41,7 +37,7 @@ module SongPlayer =
         outputDevice.Init reader
         outputDevice.Play()
         { state with Player = Some outputDevice; State = Playing }
-            |> loadAndSetSongData songPath
+        |> loadAndSetSongData songPath
 
     let playSong (songPath : string) state =        
         let updatePlayer() =

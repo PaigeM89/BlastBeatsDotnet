@@ -23,5 +23,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BlastBeats.Domain\BlastBeats.Domain.fsproj" />
+    <ProjectReference Include="..\BlastBeats.Domain.Reactive\BlastBeats.Domain.Reactive.fsproj" />
   </ItemGroup>
 </Project>

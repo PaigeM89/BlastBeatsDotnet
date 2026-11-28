@@ -1,0 +1,66 @@
+namespace BlastBeats.Domain.Reactive
+
+open System
+open System.Text
+open System.IO
+open System.IO.Hashing
+open NAudio.Wave
+
+module Types =
+
+    let APP_SETTINGS_FILENAME = "settings.json"
+
+    let private getLocalAppDataPath() =
+        let localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        Path.Combine(localAppData, "BlastBeats")
+
+    type AppSettings = {
+        LocalAppDataPath : string
+        SourceDirectory : string option
+        Volume: byte
+    } with
+        static member Default() = {
+            LocalAppDataPath = getLocalAppDataPath()
+            SourceDirectory = None
+            Volume = byte 100
+        }
+
+    type SongLoadError =
+    | EmptySong of songPath : string
+    | CorruptFile of songPath : string
+
+    let getSongIdForPath (path : string) =
+        Encoding.UTF8.GetBytes path
+        |> XxHash64.HashToUInt64
+
+    type Song = {
+        Path : string
+        Id : uint64
+        Title : string
+        Artist : string
+        Album : string
+        TrackNumber : int option
+        Duration : TimeSpan
+        Genres : string list
+    } with
+        static member Empty path = {
+            Path = path
+            Id = getSongIdForPath path
+            Title = ""
+            Artist = ""
+            Album = ""
+            TrackNumber = None
+            Duration = TimeSpan.FromSeconds 0.0
+            Genres = []
+        }
+
+    type SongPlayingState = 
+    | Playing
+    | Paused
+
+    type CurrentSong = {
+        SongPlayingState : SongPlayingState
+        Song : Song
+        Index : int
+    }
+

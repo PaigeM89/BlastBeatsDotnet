@@ -6,7 +6,7 @@ open TagLib
 
 module Songs =
     open System.Text
-    open System.IO.Hashing    
+    open System.IO.Hashing   
 
     type SongLoadError =
     | EmptySong of songPath : string
