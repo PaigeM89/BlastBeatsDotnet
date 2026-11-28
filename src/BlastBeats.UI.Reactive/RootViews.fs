@@ -2,9 +2,10 @@ namespace BlastBeats.UI.Reactive
 
 open BlastBeats.Domain.Reactive
 open BlastBeats.Domain.Reactive.Types
+open BlastBeats.UI.Reactive.Views
 open Ranvier
 
-module Views =
+module RootViews =
     open Avalonia.Controls
     open Avalonia.Layout
     open Avalonia.FuncUI.DSL
@@ -52,3 +53,14 @@ module Views =
                 )
             ]
             :> IView
+
+    let songsTableView (reading : Reading<Song array>) (onPlay : uint64 -> unit) : IView =
+        match reading with
+        | Pending ->
+            message "Loading songs…" :> IView
+        | Failed error ->
+            message error.Message :> IView
+        | Ready songs when Array.isEmpty songs ->
+            message "No songs" :> IView
+        | Ready songs ->
+            SongDataTableView.songsDataTableView songs ignore

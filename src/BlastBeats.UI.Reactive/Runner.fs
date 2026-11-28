@@ -20,7 +20,7 @@ module Runner =
         graph.Run (fun () ->
             let library = Library.create ()
             createEffect (fun () ->
-                let view = Views.songsView library.Songs.TryValue ignore
+                let view = RootViews.songsTableView library.Songs.TryValue ignore
                 (host :> IViewHost).Update (Some view)
             )
         )

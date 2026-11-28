@@ -54,6 +54,13 @@ module Types =
             Genres = []
         }
 
+    let genresToSting (song : Song) = String.Join(", ", song.Genres)
+
+    let durationToDisplayString song = 
+        if song.Duration.Hours > 0
+        then song.Duration.ToString @"hh\:mm\:ss"
+        else song.Duration.ToString @"mm\:ss"
+
     type SongPlayingState = 
     | Playing
     | Paused
