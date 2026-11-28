@@ -12,6 +12,8 @@ open Avalonia.FuncUI.DSL
 open Avalonia.Input
 open Avalonia.Layout
 open Avalonia.Media
+open BlastBeats.Domain.Reactive
+open BlastBeats.Domain.Reactive.Types
 open BlastBeats.UI.Reactive.Components
 open Optris.Icons.Avalonia
 
@@ -46,6 +48,12 @@ module SongPlayer =
         resources.Add("ButtonBackgroundPressed", Brushes.Transparent)
         resources
 
+    // Hover stays on the control so the song grid is not rebuilt when the pointer moves.
+    let private playPauseHoverStyle =
+        let style = Style(fun s -> s.OfType<Border>().Class("play-pause-face").Class(":pointerover"))
+        style.Setters.Add(Setter(Border.BackgroundProperty, Brushes.CadetBlue))
+        style
+
     let createTextLine str =
         TextBlock.create [
             TextBlock.foreground Colors.Black
@@ -53,47 +61,43 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let songPlayerView () =
-        let isPlayPauseHovered = ctx.useState false
-        let playPauseFace =
-            if isPlayPauseHovered.Current then Brushes.CadetBlue else Brushes.DarkGray
+    let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
+        Border.create [
+            Decorator.padding shadowRoom
+            Visual.clipToBounds false
+            Border.background Brushes.Transparent
+            Border.styles [ (playPauseHoverStyle :> IStyle) ]
+            Border.child (
+                Border.create [
+                    Border.classes [ "play-pause-face" ]
+                    Border.width buttonSize
+                    Border.height buttonSize
+                    Border.cornerRadius (CornerRadius(buttonSize / 2.0))
+                    Border.background Brushes.DarkGray
+                    Border.boxShadow playPauseShadow
+                    Border.horizontalAlignment HorizontalAlignment.Center
+                    Border.verticalAlignment VerticalAlignment.Center
+                    Visual.clipToBounds false
+                    Border.child (
+                        Button.create [
+                            Button.background Brushes.Transparent
+                            StyledElement.resources (playPauseResources ())
+                            TemplatedControl.borderThickness (Thickness 0.0)
+                            TemplatedControl.padding 0.0
+                            Layoutable.horizontalAlignment HorizontalAlignment.Stretch
+                            Layoutable.verticalAlignment VerticalAlignment.Stretch
+                            ContentControl.horizontalContentAlignment HorizontalAlignment.Center
+                            ContentControl.verticalContentAlignment VerticalAlignment.Center
+                            Button.content icon
+                            Control.tip tip
+                            Button.onClick (fun _ -> onToggle ())
+                        ]
+                    )
+                ]
+            )
+        ]
 
-        let pausePlayButton (icon : Types.IView) (tip : string) =
-            Border.create [
-                Decorator.padding shadowRoom
-                Visual.clipToBounds false
-                Border.background Brushes.Transparent
-                Border.child (
-                    Border.create [
-                        Border.width buttonSize
-                        Border.height buttonSize
-                        Border.cornerRadius (CornerRadius(buttonSize / 2.0))
-                        Border.background playPauseFace
-                        Border.boxShadow playPauseShadow
-                        Border.horizontalAlignment HorizontalAlignment.Center
-                        Border.verticalAlignment VerticalAlignment.Center
-                        Visual.clipToBounds false
-                        Border.child (
-                            Button.create [
-                                Button.background Brushes.Transparent
-                                StyledElement.resources (playPauseResources ())
-                                TemplatedControl.borderThickness (Thickness 0.0)
-                                TemplatedControl.padding 0.0
-                                Layoutable.horizontalAlignment HorizontalAlignment.Stretch
-                                Layoutable.verticalAlignment VerticalAlignment.Stretch
-                                ContentControl.horizontalContentAlignment HorizontalAlignment.Center
-                                ContentControl.verticalContentAlignment VerticalAlignment.Center
-                                InputElement.onPointerEntered (fun _ -> isPlayPauseHovered.Set true)
-                                InputElement.onPointerExited (fun _ -> isPlayPauseHovered.Set false)
-                                Button.content icon
-                                Control.tip tip
-                                Button.onClick (fun _ -> togglePlayback ())
-                            ]
-                        )
-                    ]
-                )
-            ]
-
+    let songPlayerView (playback : Playback) (onToggle : unit -> unit) =
         Border.create [
             Border.background "LightGray"
             Border.horizontalAlignment HorizontalAlignment.Stretch
@@ -113,16 +117,16 @@ module SongPlayer =
                             Border.minHeight 40.0
                             Border.background Colors.AliceBlue
                             Border.child (
-                                match appState.Current.SongPlayer.Song with
+                                match playback.Song with
                                 | None ->
-                                    TextBlock.create [ 
+                                    TextBlock.create [
                                         TextBlock.foreground Colors.Black
                                         TextBlock.horizontalAlignment HorizontalAlignment.Center
                                         TextBlock.verticalAlignment VerticalAlignment.Center
-                                        TextBlock.text "---\n---\n---" 
+                                        TextBlock.text "---\n---\n---"
                                     ]
                                 | Some song ->
-                                    TextBlock.create [ 
+                                    TextBlock.create [
                                         TextBlock.foreground Colors.Black
                                         TextBlock.textAlignment TextAlignment.Center
                                         TextBlock.horizontalAlignment HorizontalAlignment.Center
@@ -135,14 +139,14 @@ module SongPlayer =
                             StackPanel.orientation Orientation.Horizontal
                             Visual.clipToBounds false
                             StackPanel.children [
-                                if appState.Current.SongPlayer.Song.IsSome then
-                                    match appState.Current.SongPlayer.State with
-                                    | Playing -> pausePlayButton (pauseIcon ()) "Pause"
-                                    | Paused -> pausePlayButton (playIcon ()) "Play"
+                                if playback.Song.IsSome then
+                                    match playback.State with
+                                    | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
+                                    | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
                             ]
                         ]
                     ]
-                    
+
                 ]
             )
         ]

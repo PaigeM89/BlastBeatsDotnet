@@ -4,10 +4,13 @@ open System
 open BlastBeats.UI.Reactive.Components
 open BlastBeats.Domain.Reactive
 open BlastBeats.Domain.Reactive.Types
+open Avalonia
 open Avalonia.Controls
+open Avalonia.Input
 open Avalonia.Layout
 open Avalonia.FuncUI.DSL
 open Avalonia.FuncUI.Types
+open Avalonia.VisualTree
 
 module SongDataTableView =
     open Avalonia.Styling
@@ -19,7 +22,18 @@ module SongDataTableView =
         style.Setters.Add(Setter(DataGridRow.BackgroundProperty, SolidColorBrush(Color.Parse("#15808080"))))
         style
 
-    let songsDataTableView (songs : Song array) onPlay =
+    let private trySongFromDoubleTap (e : TappedEventArgs) =
+        match e.Source with
+        | :? Visual as visual ->
+            match visual.FindAncestorOfType<DataGridRow>(true) with
+            | null -> None
+            | row ->
+                match row.DataContext with
+                | :? Song as song -> Some song
+                | _ -> None
+        | _ -> None
+
+    let songsDataTableView (songs : Song array) (onPlay : Song -> unit) =
         let optionalFieldTemplate field = 
             TextBlock.create [
                 TextBlock.foreground "White"
@@ -37,7 +51,11 @@ module SongDataTableView =
             DataGrid.background "DarkGray"
             DataGrid.styles [ (alternatingRowStyle :> IStyle) ]
             
-            // DataGrid.onDoubleTapped (fun e -> onPlay e.)
+            DataGrid.onDoubleTapped (fun e ->
+                match trySongFromDoubleTap e with
+                | Some song -> onPlay song
+                | None -> ()
+            )
             DataGrid.items songs
             DataGrid.columns [
                 DataGridTemplateColumn.create [

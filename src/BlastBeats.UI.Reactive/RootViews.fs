@@ -6,6 +6,7 @@ open BlastBeats.UI.Reactive.Views
 open Ranvier
 
 module RootViews =
+    open Avalonia
     open Avalonia.Controls
     open Avalonia.Layout
     open Avalonia.FuncUI.DSL
@@ -54,7 +55,7 @@ module RootViews =
             ]
             :> IView
 
-    let songsTableView (reading : Reading<Song array>) (onPlay : uint64 -> unit) : IView =
+    let songsTableView (reading : Reading<Song array>) (onPlay : Song -> unit) : IView =
         match reading with
         | Pending ->
             message "Loading songs…" :> IView
@@ -63,4 +64,23 @@ module RootViews =
         | Ready songs when Array.isEmpty songs ->
             message "No songs" :> IView
         | Ready songs ->
-            SongDataTableView.songsDataTableView songs ignore
+            SongDataTableView.songsDataTableView songs onPlay
+            :> IView
+
+    let appView
+        (reading : Reading<Song array>)
+        (playback : Playback)
+        (onPlay : Song -> unit)
+        (onToggle : unit -> unit)
+        : IView =
+        DockPanel.create [
+            DockPanel.children [
+                Border.create [
+                    Border.dock Dock.Top
+                    Visual.clipToBounds false
+                    Border.child (SongPlayer.songPlayerView playback onToggle)
+                ]
+                songsTableView reading onPlay
+            ]
+        ]
+        :> IView
