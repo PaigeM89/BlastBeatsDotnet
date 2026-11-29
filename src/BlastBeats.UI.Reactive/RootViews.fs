@@ -12,6 +12,7 @@ module RootViews =
     open Avalonia.Layout
     open Avalonia.Media
     open Avalonia.FuncUI.DSL
+    open Avalonia.FuncUI.Hosts
     open Avalonia.FuncUI.Types
 
     let fileMenu (onOpenSettings : unit -> unit) =
@@ -109,40 +110,57 @@ module RootViews =
         | Ready _ ->
             songsGrid rows sort onPlay onVisibleOrder true None
 
-    let appView
-        (menu : IView)
-        (player : IView)
-        (playlists : IView)
-        (songs : IView)
-        (settings : IView)
-        (contentEnabled : bool)
-        : IView =
-            Grid.create [
-                Grid.children [
-                    DockPanel.create [
-                        DockPanel.isEnabled contentEnabled
-                        DockPanel.children [
-                            Border.create [
-                                Border.dock Dock.Top
-                                Border.child menu
-                            ]
-                            Border.create [
-                                Border.dock Dock.Top
-                                Visual.clipToBounds false
-                                Border.child player
-                            ]
-                            Border.create [
-                                Border.dock Dock.Left
-                                Border.minWidth 200.0
-                                Border.cornerRadius (CornerRadius 12.0)
-                                Border.clipToBounds true
-                                Border.margin (10.0, 0.0, 0.0, 0.0)
-                                Border.child playlists
-                            ]
-                            songs
-                        ]
-                    ]
-                    settings
-                ]
-            ]
-            :> IView
+    type Shell = {
+        Root : Control
+        Dock : DockPanel
+        Menu : HostControl
+        Player : HostControl
+        Playlists : HostControl
+        Songs : HostControl
+        Settings : HostControl
+    }
+
+    let shell () =
+        let menuHost = HostControl()
+        let playerHost = HostControl()
+        let playlistHost = HostControl()
+        let songsHost = HostControl()
+        let settingsHost = HostControl()
+
+        let menuBorder = Border(Child = menuHost)
+        DockPanel.SetDock(menuBorder, Dock.Top)
+
+        let playerBorder = Border(Child = playerHost, ClipToBounds = false)
+        DockPanel.SetDock(playerBorder, Dock.Top)
+
+        let playlistBorder =
+            Border(
+                Child = playlistHost,
+                MinWidth = 200.0,
+                CornerRadius = CornerRadius(12.0),
+                ClipToBounds = true,
+                Margin = Thickness(10.0, 0.0, 0.0, 0.0)
+            )
+        DockPanel.SetDock(playlistBorder, Dock.Left)
+
+        let dock = DockPanel()
+        dock.Children.Add menuBorder |> ignore
+        dock.Children.Add playerBorder |> ignore
+        dock.Children.Add playlistBorder |> ignore
+        dock.Children.Add songsHost |> ignore
+
+        settingsHost.IsHitTestVisible <- false
+
+        let root = Grid()
+        root.Children.Add dock |> ignore
+        root.Children.Add settingsHost |> ignore
+
+        {
+            Root = root
+            Dock = dock
+            Menu = menuHost
+            Player = playerHost
+            Playlists = playlistHost
+            Songs = songsHost
+            Settings = settingsHost
+        }

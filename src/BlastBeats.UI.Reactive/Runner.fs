@@ -11,37 +11,38 @@ open BlastBeats.UI.Reactive.Views
 open Ranvier
 
 type Runner = {
-    Host : HostControl
+    Host : Control
     Dispose : unit -> unit
 }
 
 module Runner =
     let start () =
         Dispatcher.UIThread.VerifyAccess ()
-        let host = HostControl ()
+        let shell = RootViews.shell ()
         let ui = SynchronizationContextDispatcher (AvaloniaSynchronizationContext ())
         let graph = new Graph (GraphOptions.Default.WithDispatcher ui)
+
+        let update (host : HostControl) view =
+            (host :> IViewHost).Update (Some view)
 
         graph.Run (fun () ->
             let library = AppState.create ()
             let playback = createSignal <| Playback.Default()
             let sort = createSignal None
-            let order = createSignal Array.empty<Song>
             let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
             let playlists = createSignal Array.empty<Playlist>
             let editingPlaylistId = createSignal (None : Guid option)
             let settingsOpen = createSignal false
             onCleanup (fun () -> Playback.release playback.Peek)
 
-            let setOrder next =
-                if not (SongDataTableView.sameOrder order.Peek next) then
-                    order.Value <- next
-
             let tryNext (song : Song) =
-                let queue = order.Peek
-                match queue |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
-                | Some index when index + 1 < queue.Length -> Some queue[index + 1]
-                | _ -> None
+                let queue = library.Songs.Peek
+                if isNull queue then
+                    None
+                else
+                    match queue |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
+                    | Some index when index + 1 < queue.Length -> Some queue[index + 1]
+                    | _ -> None
 
             let rec onEnded () =
                 let advance () =
@@ -58,7 +59,7 @@ module Runner =
                 if Dispatcher.UIThread.CheckAccess() then advance ()
                 else Dispatcher.UIThread.Post advance
 
-            let rec nextSong() = 
+            let nextSong () =
                 let advance () =
                     let current = playback.Peek
                     match current.Song with
@@ -73,6 +74,35 @@ module Runner =
                 if Dispatcher.UIThread.CheckAccess() then advance ()
                 else Dispatcher.UIThread.Post advance
 
+            let onPlay song =
+                playback.Value <- Playback.play song onEnded playback.Peek
+
+            let onToggle () =
+                playback.Value <-
+                    match playback.Peek with
+                    | current when current.State = Playing -> Playback.pause current
+                    | current ->
+                        match current.Player, current.Song with
+                        | None, Some song -> Playback.play song onEnded current
+                        | _ -> Playback.resume current
+
+            let onVisibleOrder nextSort _ =
+                if sort.Peek <> nextSort then
+                    sort.Value <- nextSort
+
+            let onCreatePlaylist () =
+                let playlist = Playlists.createNew ()
+                playlists.Value <- Playlists.add playlist playlists.Peek
+                editingPlaylistId.Value <- Some playlist.Id
+
+            let onStartRename playlistId =
+                editingPlaylistId.Value <- Some playlistId
+
+            let onCommitRename playlistId name =
+                playlists.Value <- Playlists.rename playlistId name playlists.Peek
+                if editingPlaylistId.Peek = Some playlistId then
+                    editingPlaylistId.Value <- None
+
             let displayedSettings () =
                 let loaded =
                     match library.Settings.TryValue with
@@ -84,7 +114,7 @@ module Runner =
 
             let onBrowseSettings () =
                 let pick = async {
-                    let topLevel = TopLevel.GetTopLevel host
+                    let topLevel = TopLevel.GetTopLevel shell.Root
                     if not (isNull topLevel) then
                         let options = FolderPickerOpenOptions(
                             Title = "Select your music directory",
@@ -98,91 +128,63 @@ module Runner =
                 pick |> Async.StartImmediate
 
             createEffect (fun () ->
-                let currentSort = sort.Value
-                let currentMaster = masterPlaylist.Value
-                let userPlaylists = playlists.Value
-                let editingId = editingPlaylistId.Value
-                let isSettingsOpen = settingsOpen.Value
-                let settings = displayedSettings ()
-                let reading = library.Songs.TryValue
-                let shownMaster, rows =
-                    match reading with
-                    | Ready songs ->
-                        let nextMaster =
-                            { Playlists.createMasterPlaylist songs with
-                                Id = currentMaster.Id }
-                        if currentMaster.SongIds <> nextMaster.SongIds || currentMaster.Name <> nextMaster.Name then
-                            masterPlaylist.Value <- nextMaster
-                        setOrder songs
-                        nextMaster, songs
-                    | _ ->
-                        setOrder Array.empty
-                        currentMaster, Array.empty
+                match library.Songs.TryValue with
+                | Ready songs ->
+                    let current = masterPlaylist.Peek
+                    let nextMaster =
+                        { Playlists.createMasterPlaylist songs with
+                            Id = current.Id }
+                    if current.SongIds <> nextMaster.SongIds || current.Name <> nextMaster.Name then
+                        masterPlaylist.Value <- nextMaster
+                | _ -> ()
+            )
 
-                let onPlay song =
-                    playback.Value <- Playback.play song onEnded playback.Peek
+            createEffect (fun () ->
+                update shell.Menu (RootViews.fileMenu (fun () -> settingsOpen.Value <- true))
+            )
 
-                let onToggle () =
-                    playback.Value <-
-                        match playback.Peek with
-                        | current when current.State = Playing -> Playback.pause current
-                        | current ->
-                            match current.Player, current.Song with
-                            | None, Some song -> Playback.play song onEnded current
-                            | _ -> Playback.resume current
+            createEffect (fun () ->
+                update shell.Player (SongPlayer.songPlayerView playback.Value onToggle nextSong)
+            )
 
-                let onVisibleOrder nextSort visible =
-                    if sort.Peek <> nextSort then
-                        sort.Value <- nextSort
-                    if not (Array.isEmpty visible) then
-                        setOrder visible
-
-                let onCreatePlaylist () =
-                    let playlist = Playlists.createNew ()
-                    playlists.Value <- Playlists.add playlist playlists.Peek
-                    editingPlaylistId.Value <- Some playlist.Id
-
-                let onStartRename playlistId =
-                    editingPlaylistId.Value <- Some playlistId
-
-                let onCommitRename playlistId name =
-                    playlists.Value <- Playlists.rename playlistId name playlists.Peek
-                    if editingPlaylistId.Peek = Some playlistId then
-                        editingPlaylistId.Value <- None
-
-                let menu = RootViews.fileMenu (fun () -> settingsOpen.Value <- true)
-                let player = SongPlayer.songPlayerView playback.Value onToggle nextSong
-                let playlistPanel =
-                    PlaylistPanel.view
-                        shownMaster
-                        userPlaylists
-                        editingId
+            createEffect (fun () ->
+                update
+                    shell.Playlists
+                    (PlaylistPanel.view
+                        masterPlaylist.Value
+                        playlists.Value
+                        editingPlaylistId.Value
                         onStartRename
                         onCommitRename
-                        onCreatePlaylist
-                let songs =
-                    RootViews.songsTableView reading rows currentSort onPlay onVisibleOrder
-                let settingsModal =
-                    AppSettingsModal.view
-                        settings
-                        isSettingsOpen
+                        onCreatePlaylist)
+            )
+
+            createEffect (fun () ->
+                let reading = library.Songs.TryValue
+                let rows =
+                    match reading with
+                    | Ready songs -> songs
+                    | _ -> Array.empty
+                update
+                    shell.Songs
+                    (RootViews.songsTableView reading rows sort.Value onPlay onVisibleOrder)
+            )
+
+            createEffect (fun () ->
+                let isOpen = settingsOpen.Value
+                shell.Dock.IsEnabled <- not isOpen
+                shell.Settings.IsHitTestVisible <- isOpen
+                update
+                    shell.Settings
+                    (AppSettingsModal.view
+                        (displayedSettings ())
+                        isOpen
                         onBrowseSettings
-                        (fun () -> settingsOpen.Value <- false)
-
-                let view =
-                    RootViews.appView
-                        menu
-                        player
-                        playlistPanel
-                        songs
-                        settingsModal
-                        (not isSettingsOpen)
-
-                (host :> IViewHost).Update (Some view)
+                        (fun () -> settingsOpen.Value <- false))
             )
         )
 
         {
-            Host = host
+            Host = shell.Root
             Dispose = fun () -> graph.Dispose ()
         }
