@@ -11,6 +11,7 @@
     <Compile Include="Types.fs" />
     <Compile Include="AppSettings.fs" />
     <Compile Include="SongLoading.fs" />
+    <Compile Include="Playlists.fs" />
     <Compile Include="Playback.fs" />
     <Compile Include="AppState.fs" />
   </ItemGroup>

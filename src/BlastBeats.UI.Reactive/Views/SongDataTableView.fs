@@ -92,7 +92,7 @@ module SongDataTableView =
 
     let sameOrder (left : Song array) (right : Song array) =
         left.Length = right.Length
-        && Array.forall2 (fun leftSong rightSong -> leftSong.Id = rightSong.Id) left right
+        && Array.forall2 (fun (leftSong : Song) (rightSong : Song) -> leftSong.Id = rightSong.Id) left right
 
     let sameSongs (left : Song array) (right : Song array) =
         left.Length = right.Length
@@ -146,13 +146,14 @@ module SongDataTableView =
                 tryColumn column.ColumnKey
                 |> Option.map (fun songColumn ->
                     { Column = songColumn
-                      Direction = column.SortDirection.Value })
+                      Direction = column.SortDirection.Value }
+                )
             else
                 None)
 
     let private postToUi action =
         if Dispatcher.UIThread.CheckAccess() then action ()
-        else Dispatcher.UIThread.Post(action)
+        else Dispatcher.UIThread.Post action
 
     let private sortableColumn (header : string) column sort cell =
         DataGridTemplateColumn.create [

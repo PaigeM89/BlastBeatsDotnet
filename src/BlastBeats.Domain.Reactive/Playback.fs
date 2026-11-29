@@ -44,8 +44,7 @@ type Playback = {
     member this.Play() = { this with State = SongPlayingState.Playing }
 
 module Playback =
-
-    
+  
     let private openSong (path : string) =
         // sf_open decodes the path as the ANSI code page, so a UTF-8 path with
         // characters like á is reported as file-not-found. The stream constructor
@@ -87,7 +86,6 @@ module Playback =
 
     let private start (song: Song) (onEnded: unit -> unit) =
         try
-            printfn "Initializing player for song %A" song
             let source, reader = openSong song.Path
             let outputDevice = (new WasapiPlayerBuilder()).Build()
             let ended = outputDevice.PlaybackStopped.Subscribe(fun _ -> onEnded ())
@@ -140,3 +138,5 @@ module Playback =
 
     let release (playback: Playback) =
         stopDevice playback
+
+    

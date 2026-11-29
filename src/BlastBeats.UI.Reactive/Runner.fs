@@ -24,6 +24,8 @@ module Runner =
             let playback = createSignal <| Playback.Default()
             let sort = createSignal None
             let order = createSignal Array.empty<Song>
+            let masterPlaylist = createSignal (Playlist.Empty())
+            // let playlists = createSignal Array.empty<Playlist>
             onCleanup (fun () -> Playback.release playback.Peek)
 
             let setOrder next =
@@ -32,7 +34,7 @@ module Runner =
 
             let tryNext (song : Song) =
                 let queue = order.Peek
-                match Array.tryFindIndex (fun queued -> queued.Id = song.Id) queue with
+                match queue |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
                 | Some index when index + 1 < queue.Length -> Some queue[index + 1]
                 | _ -> None
 
@@ -57,9 +59,9 @@ module Runner =
                 let rows =
                     match reading with
                     | Ready songs ->
-                        let arranged = SongDataTableView.arrange songs currentSort
-                        setOrder arranged
-                        arranged
+                        masterPlaylist.Value <- Playlists.createMasterPlaylist songs
+                        setOrder songs
+                        songs
                     | _ ->
                         setOrder Array.empty
                         Array.empty

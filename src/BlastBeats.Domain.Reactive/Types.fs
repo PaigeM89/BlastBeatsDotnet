@@ -69,9 +69,18 @@ module Types =
     | Playing
     | Paused
 
-    type CurrentSong = {
-        SongPlayingState : SongPlayingState
-        Song : Song
-        Index : int
-    }
+    type Playlist = {
+        Id : Guid
+        Name : string
+        SongIds : uint64 array
+    } with
+        static member Empty() = {
+            Id = Guid.NewGuid()
+            Name = ""
+            SongIds = [||]
+        }
 
+        static member Create (songs : Song array) = 
+            { Playlist.Empty() with
+                SongIds = songs |> Array.map (fun s -> s.Id)
+            }
