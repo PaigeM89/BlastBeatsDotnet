@@ -44,14 +44,28 @@ module Playlists =
                 { playlist with SongIds = Array.append playlist.SongIds added }
         )
 
-    let tryGetNextSongId playlist songId =
-        match Array.tryFindIndex songId playlist with
-        | Some i when i + 1 < Array.length playlist -> Some (i + 1)
+    let tryFind playlistId masterPlaylist playlists =
+        if masterPlaylist.Id = playlistId then
+            Some masterPlaylist
+        else
+            playlists |> Array.tryFind (fun playlist -> playlist.Id = playlistId)
+
+    let songsInOrder playlist (librarySongs : Song array) =
+        let byId =
+            librarySongs
+            |> Array.map (fun s -> s.Id, s)
+            |> Map.ofArray
+        playlist.SongIds
+        |> Array.choose (fun id -> Map.tryFind id byId)
+
+    let tryGetNextSong (songs : Song array) (song : Song) =
+        match songs |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
+        | Some i when i + 1 < songs.Length -> Some songs[i + 1]
         | _ -> None
-    
-    let tryGetPreviousSongId playlist songId = 
-        match Array.tryFindIndex songId playlist with
-        | Some i when i > 0 -> i - 1 |> Some
+
+    let tryGetPreviousSong (songs : Song array) (song : Song) =
+        match songs |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
+        | Some i when i > 0 -> Some songs[i - 1]
         | _ -> None
 
     let createMasterPlaylist songs =

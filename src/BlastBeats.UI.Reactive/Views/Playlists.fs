@@ -21,23 +21,33 @@ module PlaylistPanel =
             TextBlock.text text
         ]
 
-    let private masterRow playlist =
+    let private selectedBackground = "#40808080"
+    let private idleBackground = "Transparent"
+
+    let private rowBackground selected =
+        if selected then selectedBackground else idleBackground
+
+    let private masterRow playlist selected onSelect =
         Border.create [
             Border.minHeight 32.0
+            Border.background (rowBackground selected)
             Border.child (rowLabel (Playlists.nameWithSongCount playlist))
+            Border.onTapped (fun _ -> onSelect playlist.Id)
         ]
 
-    let private userRow playlist onStartRename =
+    let private userRow playlist selected onSelect onStartRename =
         Border.create [
             Border.minHeight 32.0
+            Border.background (rowBackground selected)
             Border.child (rowLabel (Playlists.nameWithSongCount playlist))
+            Border.onTapped (fun _ -> onSelect playlist.Id)
             Border.onDoubleTapped (fun _ -> onStartRename playlist.Id)
         ]
 
     let private textOf (box : TextBox) =
         if isNull box.Text then "" else box.Text
 
-    let private editingRow playlist onCommit =
+    let private editingRow playlist selected onCommit =
         let boxRef : TextBox option ref = ref None
         let focused = ref false
         let committed = ref false
@@ -52,6 +62,7 @@ module PlaylistPanel =
         Border.create [
             Border.minHeight 32.0
             Border.margin (4.0, 2.0)
+            Border.background (rowBackground selected)
             Border.child (
                 TextBox.create [
                     TextBox.text playlist.Name
@@ -95,7 +106,9 @@ module PlaylistPanel =
     let view
         (masterPlaylist : Playlist)
         (playlists : Playlist array)
+        (selectedPlaylistId : Guid)
         (editingPlaylistId : Guid option)
+        (onSelect : Guid -> unit)
         (onStartRename : Guid -> unit)
         (onCommit : Guid -> string -> unit)
         (onCreate : unit -> unit) =
@@ -124,12 +137,13 @@ module PlaylistPanel =
                         ScrollViewer.content (
                             StackPanel.create [
                                 StackPanel.children [
-                                    yield masterRow masterPlaylist
+                                    yield masterRow masterPlaylist (selectedPlaylistId = masterPlaylist.Id) onSelect
                                     for playlist in playlists do
+                                        let selected = selectedPlaylistId = playlist.Id
                                         if editingPlaylistId = Some playlist.Id then
-                                            yield editingRow playlist onCommit
+                                            yield editingRow playlist selected onCommit
                                         else
-                                            yield userRow playlist onStartRename
+                                            yield userRow playlist selected onSelect onStartRename
                                 ]
                             ]
                         )

@@ -30,18 +30,28 @@ module Runner =
             let playback = createSignal <| Playback.Default()
             let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
             let playlists = createSignal Array.empty<Playlist>
+            let viewingPlaylistId = createSignal masterPlaylist.Peek.Id
+            let playingPlaylistId = createSignal (None : Guid option)
             let editingPlaylistId = createSignal (None : Guid option)
             let settingsOpen = createSignal false
             onCleanup (fun () -> Playback.release playback.Peek)
 
+            let librarySongs () =
+                let songs = library.Songs.Peek
+                if isNull songs then [||] else songs
+
+            let rowsFor playlistId =
+                match Playlists.tryFind playlistId masterPlaylist.Peek playlists.Peek with
+                | None -> [||]
+                | Some playlist -> Playlists.songsInOrder playlist (librarySongs ())
+
+            let pinPlayingFromViewing () =
+                playingPlaylistId.Value <- Some viewingPlaylistId.Peek
+
             let tryNext (song : Song) =
-                let queue = library.Songs.Peek
-                if isNull queue then
-                    None
-                else
-                    match queue |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
-                    | Some index when index + 1 < queue.Length -> Some queue[index + 1]
-                    | _ -> None
+                match playingPlaylistId.Peek with
+                | None -> None
+                | Some playlistId -> Playlists.tryGetNextSong (rowsFor playlistId) song
 
             let rec onEnded () =
                 let advance () =
@@ -73,8 +83,14 @@ module Runner =
                 if Dispatcher.UIThread.CheckAccess() then advance ()
                 else Dispatcher.UIThread.Post advance
 
-            let onPlay song =
-                playback.Value <- Playback.play song onEnded playback.Peek
+            let onPlay (song : Song) =
+                let current = playback.Peek
+                match current.Song, current.Player with
+                | Some playing, Some _ when playing.Id = song.Id ->
+                    playback.Value <- Playback.play song onEnded current
+                | _ ->
+                    pinPlayingFromViewing ()
+                    playback.Value <- Playback.play song onEnded current
 
             let onToggle () =
                 playback.Value <-
@@ -82,12 +98,18 @@ module Runner =
                     | current when current.State = Playing -> Playback.pause current
                     | current ->
                         match current.Player, current.Song with
-                        | None, Some song -> Playback.play song onEnded current
+                        | None, Some song ->
+                            pinPlayingFromViewing ()
+                            Playback.play song onEnded current
                         | _ -> Playback.resume current
+
+            let onSelectPlaylist playlistId =
+                viewingPlaylistId.Value <- playlistId
 
             let onCreatePlaylist () =
                 let playlist = Playlists.createNew ()
                 playlists.Value <- Playlists.add playlist playlists.Peek
+                viewingPlaylistId.Value <- playlist.Id
                 editingPlaylistId.Value <- Some playlist.Id
 
             let onStartRename playlistId =
@@ -154,7 +176,9 @@ module Runner =
                     (PlaylistPanel.view
                         masterPlaylist.Value
                         playlists.Value
+                        viewingPlaylistId.Value
                         editingPlaylistId.Value
+                        onSelectPlaylist
                         onStartRename
                         onCommitRename
                         onCreatePlaylist)
@@ -162,9 +186,15 @@ module Runner =
 
             createEffect (fun () ->
                 let reading = library.Songs.TryValue
+                let viewingId = viewingPlaylistId.Value
+                let master = masterPlaylist.Value
+                let userPlaylists = playlists.Value
                 let rows =
                     match reading with
-                    | Ready songs -> songs
+                    | Ready songs ->
+                        match Playlists.tryFind viewingId master userPlaylists with
+                        | Some playlist -> Playlists.songsInOrder playlist songs
+                        | None -> [||]
                     | _ -> Array.empty
                 update
                     shell.Songs
