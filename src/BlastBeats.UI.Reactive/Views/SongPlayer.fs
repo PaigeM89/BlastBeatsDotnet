@@ -33,12 +33,19 @@ module SongPlayer =
             Icon.foreground Brushes.Black
         ]
 
+    let private nextSongIcon =
+        Icon.create [
+            Icon.value "fa7-solid fa7-forward"
+            Icon.fontSize 10.0
+            Icon.foreground Brushes.Black
+        ]
+
     let private buttonSize = 60.0
 
     // Padding keeps the shadow inside the layout slot so a parent cannot slice it off.
     let private shadowRoom = 18.0
 
-    let private playPauseShadow = BoxShadow.Parse("0 6 12 0 #66000000")
+    let private playPauseShadow() = BoxShadow.Parse("0 6 12 0 #66000000")
 
     // The Fluent button theme repaints the presenter on hover and press.
     // Keep those fills transparent so the circle behind the button stays visible.
@@ -49,7 +56,7 @@ module SongPlayer =
         resources
 
     // Hover stays on the control so the song grid is not rebuilt when the pointer moves.
-    let private playPauseHoverStyle =
+    let private playPauseHoverStyle() =
         let style = Style(fun s -> s.OfType<Border>().Class("play-pause-face").Class(":pointerover"))
         style.Setters.Add(Setter(Border.BackgroundProperty, Brushes.CadetBlue))
         style
@@ -61,12 +68,13 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
+    let private nextSongButton onClick =
+        let buttonSize = buttonSize / 2.0
         Border.create [
-            Decorator.padding shadowRoom
+            Decorator.padding (shadowRoom / 2.0)
             Visual.clipToBounds false
             Border.background Brushes.Transparent
-            Border.styles [ (playPauseHoverStyle :> IStyle) ]
+            Border.styles [ (playPauseHoverStyle() :> IStyle) ]
             Border.child (
                 Border.create [
                     Border.classes [ "play-pause-face" ]
@@ -74,7 +82,42 @@ module SongPlayer =
                     Border.height buttonSize
                     Border.cornerRadius (CornerRadius(buttonSize / 2.0))
                     Border.background Brushes.DarkGray
-                    Border.boxShadow playPauseShadow
+                    Border.boxShadow (playPauseShadow())
+                    Border.horizontalAlignment HorizontalAlignment.Center
+                    Border.verticalAlignment VerticalAlignment.Center
+                    Visual.clipToBounds false
+                    Border.child (
+                        Button.create [
+                            Button.background Brushes.Transparent
+                            StyledElement.resources (playPauseResources ())
+                            TemplatedControl.borderThickness (Thickness 0.0)
+                            TemplatedControl.padding 0.0
+                            Layoutable.horizontalAlignment HorizontalAlignment.Stretch
+                            Layoutable.verticalAlignment VerticalAlignment.Stretch
+                            ContentControl.horizontalContentAlignment HorizontalAlignment.Center
+                            ContentControl.verticalContentAlignment VerticalAlignment.Center
+                            Button.content nextSongIcon
+                            Button.onClick (fun _ -> onClick ())
+                        ]
+                    )
+                ]
+            )
+        ]
+
+    let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
+        Border.create [
+            Decorator.padding shadowRoom
+            Visual.clipToBounds false
+            Border.background Brushes.Transparent
+            Border.styles [ (playPauseHoverStyle() :> IStyle) ]
+            Border.child (
+                Border.create [
+                    Border.classes [ "play-pause-face" ]
+                    Border.width buttonSize
+                    Border.height buttonSize
+                    Border.cornerRadius (CornerRadius(buttonSize / 2.0))
+                    Border.background Brushes.DarkGray
+                    Border.boxShadow (playPauseShadow())
                     Border.horizontalAlignment HorizontalAlignment.Center
                     Border.verticalAlignment VerticalAlignment.Center
                     Visual.clipToBounds false
@@ -97,7 +140,7 @@ module SongPlayer =
             )
         ]
 
-    let songPlayerView (playback : Playback) (onToggle : unit -> unit) =
+    let songPlayerView (playback : Playback) (onToggle : unit -> unit) nextSong =
         Border.create [
             Border.background "LightGray"
             Border.horizontalAlignment HorizontalAlignment.Stretch
@@ -143,6 +186,8 @@ module SongPlayer =
                                     match playback.State with
                                     | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
                                     | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
+                                if playback.Song.IsSome then
+                                    nextSongButton nextSong
                             ]
                         ]
                     ]

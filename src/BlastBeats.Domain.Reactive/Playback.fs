@@ -1,28 +1,43 @@
 namespace BlastBeats.Domain.Reactive
 
+open System
+open System.IO
 open BlastBeats.Domain.Reactive.Types
 open NAudio.SoundFile
 open NAudio.Wave
 
 type Playback = {
     Player : WasapiPlayer option
+    /// The stream and reader for the current song, wrapped in a single disposable for convenience.
+    CurrentSongDataStreams : IDisposable option
+    /// PlaybackStopped subscription. Disposed before Stop so a skip does not
+    /// advance the queue. Pause and resume copy this reference.
+    Ended : IDisposable option
     State : SongPlayingState
     Song : Song option
-    /// A flag to determine if the OnEnded action should be invoked.
-    mutable SuppressEnded : bool
 } with
     static member Default() = {
         Player = None
+        CurrentSongDataStreams = None
+        Ended = None
         State = SongPlayingState.Paused
         Song = None
-        SuppressEnded = false
     }
 
-    static member Start player song suppressEnded = {
+    static member Start player source ended song = {
         Player = Some player
+        CurrentSongDataStreams = Some source
+        Ended = Some ended
         State = SongPlayingState.Playing
         Song = Some song
-        SuppressEnded = suppressEnded
+    }
+
+    static member Failed song = {
+        Player = None
+        CurrentSongDataStreams = None
+        Ended = None
+        State = SongPlayingState.Paused
+        Song = Some song
     }
 
     member this.Pause() = { this with State = SongPlayingState.Paused }
@@ -30,30 +45,68 @@ type Playback = {
 
 module Playback =
 
+    
+    let private openSong (path : string) =
+        // sf_open decodes the path as the ANSI code page, so a UTF-8 path with
+        // characters like á is reported as file-not-found. The stream constructor
+        // never passes the filename to libsndfile.
+        let stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+        try
+            let reader = new SoundFileReader(stream)
+            let mutable disposed = false
+            let source =
+                { new IDisposable with
+                    member _.Dispose() =
+                        if not disposed then
+                            disposed <- true
+                            reader.Dispose()
+                            stream.Dispose() }
+            source, reader
+        with
+        | _ ->
+            stream.Dispose()
+            reraise()
+
     let private stopDevice (playback: Playback) =
+        // Drop the handler before Stop(). Stop() raises PlaybackStopped, and
+        // that event is also how a finished song advances the queue.
+        match playback.Ended with
+        | None -> ()
+        | Some ended -> ended.Dispose()
         match playback.Player with
         | None -> ()
         | Some player ->
-            // Stop() also raises PlaybackStopped. Suppress that so a song change
-            // or shutdown does not advance the queue.
-            playback.SuppressEnded <- true
             if player.PlaybackState = PlaybackState.Playing then
                 player.Pause()
             if player.PlaybackState <> PlaybackState.Stopped then
                 player.Stop()
             player.Dispose()
+        match playback.CurrentSongDataStreams with
+        | None -> ()
+        | Some source -> source.Dispose()
 
-    let private start (playback : Playback) (song: Song) (onEnded: unit -> unit) =
-        let reader = new SoundFileReader(song.Path)
-        let outputDevice = (new WasapiPlayerBuilder()).Build()
-        // Raised on the audio thread when the reader ends, and also after Stop().
-        outputDevice.PlaybackStopped.Add(fun args ->
-            if not playback.SuppressEnded || isNull args.Exception then
-                onEnded ()
-            )
-        outputDevice.Init reader
-        outputDevice.Play()
-        Playback.Start outputDevice song false
+    let private start (song: Song) (onEnded: unit -> unit) =
+        try
+            printfn "Initializing player for song %A" song
+            let source, reader = openSong song.Path
+            let outputDevice = (new WasapiPlayerBuilder()).Build()
+            let ended = outputDevice.PlaybackStopped.Subscribe(fun _ -> onEnded ())
+            let started = Playback.Start outputDevice source ended song
+            try
+                outputDevice.Init reader
+                outputDevice.Play()
+                started
+            with
+            | _ ->
+                ended.Dispose()
+                outputDevice.Dispose()
+                source.Dispose()
+                reraise()
+        with
+        | ex ->
+            printfn "Error starting song %A" song
+            printfn "%s" ex.Message
+            Playback.Failed song
 
     // A second request for the song already loaded leaves pause and position alone.
     // The same song with no device starts again, so Play works after the queue stops.
@@ -62,7 +115,7 @@ module Playback =
         | Some current, Some _ when current.Id = song.Id -> playback
         | _ ->
             stopDevice playback
-            start playback song onEnded
+            start song onEnded
 
     let pause (playback: Playback) =
         match playback.Player with
@@ -70,7 +123,6 @@ module Playback =
         | Some player ->
             player.Pause()
             playback.Pause()
-            
 
     let resume (playback: Playback) =
         match playback.Player, playback.State with

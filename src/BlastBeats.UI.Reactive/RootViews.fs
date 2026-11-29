@@ -91,6 +91,7 @@ module RootViews =
         (sort : SongDataTableView.SongSort option)
         (onPlay : Song -> unit)
         (onToggle : unit -> unit)
+        nextSong
         (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
         : IView =
             DockPanel.create [
@@ -98,7 +99,7 @@ module RootViews =
                     Border.create [
                         Border.dock Dock.Top
                         Visual.clipToBounds false
-                        Border.child (SongPlayer.songPlayerView playback onToggle)
+                        Border.child (SongPlayer.songPlayerView playback onToggle nextSong)
                     ]
                     songsTableView reading rows sort onPlay onVisibleOrder
                 ]

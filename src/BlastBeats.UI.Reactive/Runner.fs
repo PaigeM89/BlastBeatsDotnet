@@ -57,13 +57,9 @@ module Runner =
                 let rows =
                     match reading with
                     | Ready songs ->
-                        let published = order.Value
-                        if SongDataTableView.sameSongs published songs then
-                            published
-                        else
-                            let arranged = SongDataTableView.arrange songs currentSort
-                            setOrder arranged
-                            arranged
+                        let arranged = SongDataTableView.arrange songs currentSort
+                        setOrder arranged
+                        arranged
                     | _ ->
                         setOrder Array.empty
                         Array.empty
@@ -80,6 +76,22 @@ module Runner =
                             | None, Some song -> Playback.play song onEnded current
                             | _ -> Playback.resume current
 
+                let rec nextSong() = 
+                    let advance () =
+                        let current = playback.Peek
+                        match current.Song with
+                        | Some song ->
+                            match tryNext song with
+                            | Some next ->
+                                playback.Value <- Playback.play next onEnded current
+                            | None ->
+                                playback.Value <- Playback.complete current
+                        | _ -> ()
+
+                    if Dispatcher.UIThread.CheckAccess() then advance ()
+                    else Dispatcher.UIThread.Post advance
+
+
                 let onVisibleOrder nextSort visible =
                     if sort.Peek <> nextSort then
                         sort.Value <- nextSort
@@ -94,6 +106,7 @@ module Runner =
                         currentSort
                         onPlay
                         onToggle
+                        nextSong
                         onVisibleOrder
 
                 (host :> IViewHost).Update (Some view)

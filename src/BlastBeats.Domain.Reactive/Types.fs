@@ -35,6 +35,8 @@ module Types =
 
     type Song = {
         Path : string
+        mutable RawLoadOrderIndex : int
+        mutable CurrentGridOrderIndex : int
         Id : uint64
         Title : string
         Artist : string
@@ -46,6 +48,8 @@ module Types =
         static member Empty path = {
             Path = path
             Id = getSongIdForPath path
+            RawLoadOrderIndex = 0
+            CurrentGridOrderIndex = 0
             Title = ""
             Artist = ""
             Album = ""
