@@ -1,5 +1,6 @@
 namespace BlastBeats.UI.Reactive
 
+open System
 open Avalonia.Threading
 open Avalonia.FuncUI.Hosts
 open BlastBeats.Domain.Reactive
@@ -24,8 +25,9 @@ module Runner =
             let playback = createSignal <| Playback.Default()
             let sort = createSignal None
             let order = createSignal Array.empty<Song>
-            let masterPlaylist = createSignal (Playlist.Empty())
-            // let playlists = createSignal Array.empty<Playlist>
+            let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
+            let playlists = createSignal Array.empty<Playlist>
+            let editingPlaylistId = createSignal (None : Guid option)
             onCleanup (fun () -> Playback.release playback.Peek)
 
             let setOrder next =
@@ -70,16 +72,23 @@ module Runner =
 
             createEffect (fun () ->
                 let currentSort = sort.Value
+                let currentMaster = masterPlaylist.Value
+                let userPlaylists = playlists.Value
+                let editingId = editingPlaylistId.Value
                 let reading = library.Songs.TryValue
-                let rows =
+                let shownMaster, rows =
                     match reading with
                     | Ready songs ->
-                        masterPlaylist.Value <- Playlists.createMasterPlaylist songs
+                        let nextMaster =
+                            { Playlists.createMasterPlaylist songs with
+                                Id = currentMaster.Id }
+                        if currentMaster.SongIds <> nextMaster.SongIds || currentMaster.Name <> nextMaster.Name then
+                            masterPlaylist.Value <- nextMaster
                         setOrder songs
-                        songs
+                        nextMaster, songs
                     | _ ->
                         setOrder Array.empty
-                        Array.empty
+                        currentMaster, Array.empty
 
                 let onPlay song =
                     playback.Value <- Playback.play song onEnded playback.Peek
@@ -99,6 +108,19 @@ module Runner =
                     if not (Array.isEmpty visible) then
                         setOrder visible
 
+                let onCreatePlaylist () =
+                    let playlist = Playlists.createNew ()
+                    playlists.Value <- Playlists.add playlist playlists.Peek
+                    editingPlaylistId.Value <- Some playlist.Id
+
+                let onStartRename playlistId =
+                    editingPlaylistId.Value <- Some playlistId
+
+                let onCommitRename playlistId name =
+                    playlists.Value <- Playlists.rename playlistId name playlists.Peek
+                    if editingPlaylistId.Peek = Some playlistId then
+                        editingPlaylistId.Value <- None
+
                 let view =
                     RootViews.appView
                         reading
@@ -109,6 +131,12 @@ module Runner =
                         onToggle
                         nextSong
                         onVisibleOrder
+                        shownMaster
+                        userPlaylists
+                        editingId
+                        onStartRename
+                        onCommitRename
+                        onCreatePlaylist
 
                 (host :> IViewHost).Update (Some view)
             )

@@ -93,6 +93,12 @@ module RootViews =
         (onToggle : unit -> unit)
         nextSong
         (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
+        masterPlaylist
+        playlists
+        editingPlaylistId
+        onStartRename
+        onCommitRename
+        onCreatePlaylist
         : IView =
             DockPanel.create [
                 DockPanel.children [
@@ -100,6 +106,22 @@ module RootViews =
                         Border.dock Dock.Top
                         Visual.clipToBounds false
                         Border.child (SongPlayer.songPlayerView playback onToggle nextSong)
+                    ]
+                    Border.create [
+                        Border.dock Dock.Left
+                        Border.minWidth 200.0
+                        Border.cornerRadius (CornerRadius 12.0)
+                        Border.clipToBounds true
+                        Border.margin (10.0, 0.0, 0.0, 0.0)
+                        Border.child (
+                            PlaylistPanel.view
+                                masterPlaylist
+                                playlists
+                                editingPlaylistId
+                                onStartRename
+                                onCommitRename
+                                onCreatePlaylist
+                        )
                     ]
                     songsTableView reading rows sort onPlay onVisibleOrder
                 ]

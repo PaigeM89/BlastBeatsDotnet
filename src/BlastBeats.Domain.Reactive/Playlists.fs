@@ -5,9 +5,22 @@ open System.IO
 open BlastBeats.Domain.Reactive.Types
 
 module Playlists =
-    let thing = 0
 
     let nameWithSongCount playlist = sprintf $"{playlist.Name} (%d{playlist.SongIds |> Array.length} songs)"
+
+    let createNew () =
+        { Playlist.Empty() with
+            Name = "New Playlist"
+        }
+
+    let add playlist playlists =
+        Array.append playlists [| playlist |]
+
+    let rename playlistId name playlists =
+        playlists
+        |> Array.map (fun playlist ->
+            if playlist.Id = playlistId then { playlist with Name = name } else playlist
+        )
 
     let tryGetNextSongId playlist songId =
         match Array.tryFindIndex songId playlist with
