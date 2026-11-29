@@ -80,6 +80,7 @@ module SongLoading =
             let tracknumber = parseTrackNumber tfile.Tag.Track
             let duration = tfile.Properties.Duration
             let genres = getGenres tfile
+            let year = tfile.Tag.Year |> fun y -> if y > 0u then Some y else None
 
             { Song.Empty songPath with
                 Title = title
@@ -88,6 +89,7 @@ module SongLoading =
                 TrackNumber = tracknumber
                 Duration = duration
                 Genres = genres
+                Year = year
             }
             |> trimStrings
 

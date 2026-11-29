@@ -72,13 +72,18 @@ module RootViews =
     // make sure to use a single grid and add the overlay; trying to create multiple grids
     // causes issues due to shared resources.
     let private songsGrid rows onPlay getPlaylists onAddToPlaylist enabled overlayText =
-        Grid.create [
-            Grid.children [
-                yield SongDataTableView.songsDataTableView rows onPlay getPlaylists onAddToPlaylist enabled
-                match overlayText with
-                | Some text -> yield loadingModal text
-                | None -> ()
-            ]
+        Border.create [
+            Border.margin (10.0, 0.0, 10.0, 10.0)
+            Border.child (
+                Grid.create [
+                    Grid.children [
+                        yield SongDataTableView.songsDataTableView rows onPlay getPlaylists onAddToPlaylist enabled
+                        match overlayText with
+                        | Some text -> yield loadingModal text
+                        | None -> ()
+                    ]
+                ]
+            )
         ]
         :> IView
 
@@ -140,7 +145,7 @@ module RootViews =
                 MinWidth = 200.0,
                 CornerRadius = CornerRadius(12.0),
                 ClipToBounds = true,
-                Margin = Thickness(10.0, 0.0, 0.0, 0.0)
+                Margin = Thickness(10.0, 10.0, 10.0, 10.0)
             )
         DockPanel.SetDock(playlistBorder, Dock.Left)
 

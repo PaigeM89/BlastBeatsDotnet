@@ -44,6 +44,7 @@ module Types =
         TrackNumber : int option
         Duration : TimeSpan
         Genres : string list
+        Year : uint option
     } with
         static member Empty path = {
             Path = path
@@ -56,6 +57,7 @@ module Types =
             TrackNumber = None
             Duration = TimeSpan.FromSeconds 0.0
             Genres = []
+            Year = None
         }
 
     let genresToSting (song : Song) = String.Join(", ", song.Genres)

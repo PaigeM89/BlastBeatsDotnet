@@ -174,9 +174,13 @@ module SongDataTableView =
         )
         grid.ContextMenu <- songContextMenu grid getPlaylists onAddToPlaylist
 
-    let private column (header : string) cell =
+    let private star (weight : float) =
+        DataGridLength(weight, DataGridLengthUnitType.Star)
+
+    let private column (header : string) (weight : float) cell =
         DataGridTemplateColumn.create [
             DataGridColumn.header header
+            DataGridColumn.width (star weight)
             DataGridColumn.canUserSort false
             DataGridTemplateColumn.cellTemplate (
                 DataTemplateView<Song>.create cell
@@ -194,6 +198,8 @@ module SongDataTableView =
             TextBlock.create [
                 TextBlock.foreground "White"
                 TextBlock.text (field |> Option.defaultValue "-")
+                TextBlock.textTrimming TextTrimming.CharacterEllipsis
+                TextBlock.textWrapping TextWrapping.NoWrap
                 TextBlock.verticalAlignment VerticalAlignment.Center
             ]
         let fieldTemplate field =
@@ -206,7 +212,7 @@ module SongDataTableView =
             DataGrid.canUserResizeColumns true
             DataGrid.canUserSortColumns false
             DataGrid.useLogicalScrollable true
-            DataGrid.background "DarkGray"
+            DataGrid.background "DarkBlue"
             DataGrid.styles [ (alternatingRowStyle :> IStyle) ]
             AvaloniaObject.init (fun grid -> attachContextMenu grid getPlaylists onAddToPlaylist)
             DataGrid.onDoubleTapped (fun e ->
@@ -216,11 +222,12 @@ module SongDataTableView =
             )
             DataGrid.items rows
             DataGrid.columns [
-                column "Track" (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
-                column "Song Title" (fun song -> fieldTemplate song.Title)
-                column "Artist" (fun song -> fieldTemplate song.Artist)
-                column "Album" (fun song -> fieldTemplate song.Album)
-                column "Genre(s)" (fun song -> genresToSting song |> fieldTemplate)
-                column "Duration" (fun song -> song |> durationToDisplayString |> fieldTemplate)
+                column "Track" 0.6 (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
+                column "Song Title" 3.0 (fun song -> fieldTemplate song.Title)
+                column "Artist" 2.2 (fun song -> fieldTemplate song.Artist)
+                column "Album" 2.2 (fun song -> fieldTemplate song.Album)
+                column "Genre(s)" 1.6 (fun song -> genresToSting song |> fieldTemplate)
+                column "Duration" 0.8 (fun song -> song |> durationToDisplayString |> fieldTemplate)
+                column "Year" 0.6 (fun song -> song.Year |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
             ]
         ]
