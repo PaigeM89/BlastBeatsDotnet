@@ -6,6 +6,7 @@ open BlastBeats.UI.Reactive.Views
 open Ranvier
 
 module RootViews =
+    open System
     open Avalonia
     open Avalonia.Controls
     open Avalonia.Controls.ApplicationLifetimes
@@ -70,10 +71,10 @@ module RootViews =
 
     // make sure to use a single grid and add the overlay; trying to create multiple grids
     // causes issues due to shared resources.
-    let private songsGrid rows onPlay enabled overlayText =
+    let private songsGrid rows onPlay getPlaylists onAddToPlaylist enabled overlayText =
         Grid.create [
             Grid.children [
-                yield SongDataTableView.songsDataTableView rows onPlay enabled
+                yield SongDataTableView.songsDataTableView rows onPlay getPlaylists onAddToPlaylist enabled
                 match overlayText with
                 | Some text -> yield loadingModal text
                 | None -> ()
@@ -99,14 +100,16 @@ module RootViews =
         (reading : Reading<Song array>)
         (rows : Song array)
         (onPlay : Song -> unit)
+        (getPlaylists : unit -> Playlist array)
+        (onAddToPlaylist : Guid -> uint64 array -> unit)
         : IView =
         match reading with
         | Pending ->
-            songsGrid rows onPlay false (Some "Loading")
+            songsGrid rows onPlay getPlaylists onAddToPlaylist false (Some "Loading")
         | Failed error ->
-            songsGrid rows onPlay false (Some error.Message)
+            songsGrid rows onPlay getPlaylists onAddToPlaylist false (Some error.Message)
         | Ready _ ->
-            songsGrid rows onPlay true None
+            songsGrid rows onPlay getPlaylists onAddToPlaylist true None
 
     type Shell = {
         Root : Control

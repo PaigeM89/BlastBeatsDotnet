@@ -98,6 +98,12 @@ module Runner =
                 if editingPlaylistId.Peek = Some playlistId then
                     editingPlaylistId.Value <- None
 
+            let getPlaylists () =
+                playlists.Peek
+
+            let onAddToPlaylist playlistId songIds =
+                playlists.Value <- Playlists.addSongs playlistId songIds playlists.Peek
+
             let displayedSettings () =
                 let loaded =
                     match library.Settings.TryValue with
@@ -162,7 +168,7 @@ module Runner =
                     | _ -> Array.empty
                 update
                     shell.Songs
-                    (RootViews.songsTableView reading rows onPlay)
+                    (RootViews.songsTableView reading rows onPlay getPlaylists onAddToPlaylist)
             )
 
             createEffect (fun () ->
