@@ -41,7 +41,16 @@ module PlaylistPanel =
             Border.background (rowBackground selected)
             Border.child (rowLabel (Playlists.nameWithSongCount playlist))
             Border.onTapped (fun _ -> onSelect playlist.Id)
-            Border.onDoubleTapped (fun _ -> onStartRename playlist.Id)
+            Control.contextMenu (
+                ContextMenu.create [
+                    ContextMenu.viewItems [
+                        MenuItem.create [
+                            MenuItem.header "Change playlist name"
+                            MenuItem.onClick (fun _ -> onStartRename playlist.Id)
+                        ]
+                    ]
+                ]
+            )
         ]
 
     let private textOf (box : TextBox) =
