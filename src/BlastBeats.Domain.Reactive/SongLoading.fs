@@ -102,6 +102,22 @@ module SongLoading =
             SongLoadError.CorruptFile songPath |> Error
         | ex -> reraise()
 
+    let private defaultSorting (songArr : Song array) =
+        songArr
+        |> Array.groupBy (fun s -> s.Artist)
+        |> Array.map (fun (artist, songs) ->
+            let groupedSongs = songs |> Array.groupBy (fun s -> s.Album)
+            let sortedSongsForArtist = 
+                groupedSongs
+                |> Array.map (fun (album, songs) -> album, songs |> Array.sortBy (fun s -> s.TrackNumber))
+                |> Array.sortBy fst
+                |> Array.collect snd
+            artist, sortedSongsForArtist
+        )
+        |> Array.sortBy fst
+        |> Array.collect snd
+        |> Array.mapi (fun index song -> { song with RawLoadOrderIndex = index; CurrentGridOrderIndex = index } )
+
     let loadSongsFromDirectory (rootDir : string) : Task<Song array> =
         Task.Run (fun () ->
             let allFiles = Directory.GetFiles (rootDir, "*.mp3", SearchOption.AllDirectories)
@@ -113,4 +129,5 @@ module SongLoading =
                     printfn "%A" error
                     None
             )
+            |> defaultSorting
         )
