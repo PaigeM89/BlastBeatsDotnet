@@ -9,6 +9,7 @@
     <Compile Include="Views\SongDataTableView.fs" />
     <Compile Include="Views\SongPlayer.fs" />
     <Compile Include="Views\Playlists.fs" />
+    <Compile Include="Views\AppSettingsModal.fs" />
     <Compile Include="RootViews.fs" />
     <Compile Include="Runner.fs" />
     <Compile Include="Program.fs" />

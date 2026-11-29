@@ -8,10 +8,35 @@ open Ranvier
 module RootViews =
     open Avalonia
     open Avalonia.Controls
+    open Avalonia.Controls.ApplicationLifetimes
     open Avalonia.Layout
     open Avalonia.Media
     open Avalonia.FuncUI.DSL
     open Avalonia.FuncUI.Types
+
+    let private fileMenu (onOpenSettings : unit -> unit) =
+        let exitApp _ =
+            match Application.Current.ApplicationLifetime with
+            | :? IClassicDesktopStyleApplicationLifetime as desktop -> desktop.Shutdown()
+            | _ -> ()
+
+        Menu.create [
+            Menu.viewItems [
+                MenuItem.create [
+                    MenuItem.header "_File"
+                    MenuItem.viewItems [
+                        MenuItem.create [
+                            MenuItem.header "_Settings"
+                            MenuItem.onClick (fun _ -> onOpenSettings ())
+                        ]
+                        MenuItem.create [
+                            MenuItem.header "_Exit"
+                            MenuItem.onClick exitApp
+                        ]
+                    ]
+                ]
+            ]
+        ]
 
     let private loadingModal text =
         Border.create [
@@ -99,31 +124,46 @@ module RootViews =
         onStartRename
         onCommitRename
         onCreatePlaylist
+        (settings : AppSettings)
+        (settingsOpen : bool)
+        (onOpenSettings : unit -> unit)
+        (onBrowseSettings : unit -> unit)
+        (onCloseSettings : unit -> unit)
         : IView =
-            DockPanel.create [
-                DockPanel.children [
-                    Border.create [
-                        Border.dock Dock.Top
-                        Visual.clipToBounds false
-                        Border.child (SongPlayer.songPlayerView playback onToggle nextSong)
+            Grid.create [
+                Grid.children [
+                    DockPanel.create [
+                        DockPanel.isEnabled (not settingsOpen)
+                        DockPanel.children [
+                            Border.create [
+                                Border.dock Dock.Top
+                                Border.child (fileMenu onOpenSettings)
+                            ]
+                            Border.create [
+                                Border.dock Dock.Top
+                                Visual.clipToBounds false
+                                Border.child (SongPlayer.songPlayerView playback onToggle nextSong)
+                            ]
+                            Border.create [
+                                Border.dock Dock.Left
+                                Border.minWidth 200.0
+                                Border.cornerRadius (CornerRadius 12.0)
+                                Border.clipToBounds true
+                                Border.margin (10.0, 0.0, 0.0, 0.0)
+                                Border.child (
+                                    PlaylistPanel.view
+                                        masterPlaylist
+                                        playlists
+                                        editingPlaylistId
+                                        onStartRename
+                                        onCommitRename
+                                        onCreatePlaylist
+                                )
+                            ]
+                            songsTableView reading rows sort onPlay onVisibleOrder
+                        ]
                     ]
-                    Border.create [
-                        Border.dock Dock.Left
-                        Border.minWidth 200.0
-                        Border.cornerRadius (CornerRadius 12.0)
-                        Border.clipToBounds true
-                        Border.margin (10.0, 0.0, 0.0, 0.0)
-                        Border.child (
-                            PlaylistPanel.view
-                                masterPlaylist
-                                playlists
-                                editingPlaylistId
-                                onStartRename
-                                onCommitRename
-                                onCreatePlaylist
-                        )
-                    ]
-                    songsTableView reading rows sort onPlay onVisibleOrder
+                    AppSettingsModal.view settings settingsOpen onBrowseSettings onCloseSettings
                 ]
             ]
             :> IView

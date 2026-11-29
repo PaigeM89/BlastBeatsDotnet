@@ -1,6 +1,8 @@
 namespace BlastBeats.UI.Reactive
 
 open System
+open Avalonia.Controls
+open Avalonia.Platform.Storage
 open Avalonia.Threading
 open Avalonia.FuncUI.Hosts
 open BlastBeats.Domain.Reactive
@@ -28,6 +30,7 @@ module Runner =
             let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
             let playlists = createSignal Array.empty<Playlist>
             let editingPlaylistId = createSignal (None : Guid option)
+            let settingsOpen = createSignal false
             onCleanup (fun () -> Playback.release playback.Peek)
 
             let setOrder next =
@@ -70,11 +73,37 @@ module Runner =
                 if Dispatcher.UIThread.CheckAccess() then advance ()
                 else Dispatcher.UIThread.Post advance
 
+            let displayedSettings () =
+                let loaded =
+                    match library.Settings.TryValue with
+                    | Ready value -> value
+                    | _ -> AppSettings.Default()
+                match library.SourceOverride.Value with
+                | Some directory -> { loaded with SourceDirectory = directory }
+                | None -> loaded
+
+            let onBrowseSettings () =
+                let pick = async {
+                    let topLevel = TopLevel.GetTopLevel host
+                    if not (isNull topLevel) then
+                        let options = FolderPickerOpenOptions(
+                            Title = "Select your music directory",
+                            AllowMultiple = false
+                        )
+                        let! folders = topLevel.StorageProvider.OpenFolderPickerAsync options |> Async.AwaitTask
+                        if not (Seq.isEmpty folders) then
+                            let folder = Seq.head folders
+                            AppState.applySourceDirectory library (Some folder.Path.LocalPath)
+                }
+                pick |> Async.StartImmediate
+
             createEffect (fun () ->
                 let currentSort = sort.Value
                 let currentMaster = masterPlaylist.Value
                 let userPlaylists = playlists.Value
                 let editingId = editingPlaylistId.Value
+                let isSettingsOpen = settingsOpen.Value
+                let settings = displayedSettings ()
                 let reading = library.Songs.TryValue
                 let shownMaster, rows =
                     match reading with
@@ -137,6 +166,11 @@ module Runner =
                         onStartRename
                         onCommitRename
                         onCreatePlaylist
+                        settings
+                        isSettingsOpen
+                        (fun () -> settingsOpen.Value <- true)
+                        onBrowseSettings
+                        (fun () -> settingsOpen.Value <- false)
 
                 (host :> IViewHost).Update (Some view)
             )
