@@ -28,7 +28,6 @@ module Runner =
         graph.Run (fun () ->
             let library = AppState.create ()
             let playback = createSignal <| Playback.Default()
-            let sort = createSignal None
             let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
             let playlists = createSignal Array.empty<Playlist>
             let editingPlaylistId = createSignal (None : Guid option)
@@ -85,10 +84,6 @@ module Runner =
                         match current.Player, current.Song with
                         | None, Some song -> Playback.play song onEnded current
                         | _ -> Playback.resume current
-
-            let onVisibleOrder nextSort _ =
-                if sort.Peek <> nextSort then
-                    sort.Value <- nextSort
 
             let onCreatePlaylist () =
                 let playlist = Playlists.createNew ()
@@ -167,7 +162,7 @@ module Runner =
                     | _ -> Array.empty
                 update
                     shell.Songs
-                    (RootViews.songsTableView reading rows sort.Value onPlay onVisibleOrder)
+                    (RootViews.songsTableView reading rows onPlay)
             )
 
             createEffect (fun () ->

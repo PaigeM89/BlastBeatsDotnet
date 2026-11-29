@@ -103,6 +103,17 @@ module PlaylistPanel =
                 DockPanel.background "DarkGray"
                 DockPanel.children [
                     Border.create [
+                        Border.dock Dock.Top
+                        Border.child (
+                            TextBlock.create [
+                                TextBlock.foreground "White"
+                                TextBlock.margin (8.0, 6.0)
+                                TextBlock.fontSize 24.0
+                                TextBlock.text "Playlists"
+                            ]
+                        )
+                    ]
+                    Border.create [
                         Border.dock Dock.Bottom
                         Border.minHeight 40.0
                         Border.child (newPlaylistButton onCreate)

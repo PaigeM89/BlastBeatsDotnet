@@ -70,10 +70,10 @@ module RootViews =
 
     // make sure to use a single grid and add the overlay; trying to create multiple grids
     // causes issues due to shared resources.
-    let private songsGrid rows sort onPlay onVisibleOrder enabled overlayText =
+    let private songsGrid rows onPlay enabled overlayText =
         Grid.create [
             Grid.children [
-                yield SongDataTableView.songsDataTableView rows sort onPlay onVisibleOrder enabled
+                yield SongDataTableView.songsDataTableView rows onPlay enabled
                 match overlayText with
                 | Some text -> yield loadingModal text
                 | None -> ()
@@ -98,17 +98,15 @@ module RootViews =
     let songsTableView
         (reading : Reading<Song array>)
         (rows : Song array)
-        (sort : SongDataTableView.SongSort option)
         (onPlay : Song -> unit)
-        (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
         : IView =
         match reading with
         | Pending ->
-            songsGrid rows sort onPlay onVisibleOrder false (Some "Loading")
+            songsGrid rows onPlay false (Some "Loading")
         | Failed error ->
-            songsGrid rows sort onPlay onVisibleOrder false (Some error.Message)
+            songsGrid rows onPlay false (Some error.Message)
         | Ready _ ->
-            songsGrid rows sort onPlay onVisibleOrder true None
+            songsGrid rows onPlay true None
 
     type Shell = {
         Root : Control
