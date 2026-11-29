@@ -190,7 +190,7 @@ module SongDataTableView =
             Control.isEnabled enabled
             DataGrid.canUserReorderColumns true
             DataGrid.canUserResizeColumns true
-            DataGrid.canUserSortColumns true
+            DataGrid.canUserSortColumns false
             DataGrid.useLogicalScrollable true
             DataGrid.background "DarkGray"
             DataGrid.styles [ (alternatingRowStyle :> IStyle) ]

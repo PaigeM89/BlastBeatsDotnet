@@ -53,6 +53,21 @@ module Runner =
                 if Dispatcher.UIThread.CheckAccess() then advance ()
                 else Dispatcher.UIThread.Post advance
 
+            let rec nextSong() = 
+                let advance () =
+                    let current = playback.Peek
+                    match current.Song with
+                    | Some song ->
+                        match tryNext song with
+                        | Some next ->
+                            playback.Value <- Playback.play next onEnded current
+                        | None ->
+                            playback.Value <- Playback.complete current
+                    | _ -> ()
+
+                if Dispatcher.UIThread.CheckAccess() then advance ()
+                else Dispatcher.UIThread.Post advance
+
             createEffect (fun () ->
                 let currentSort = sort.Value
                 let reading = library.Songs.TryValue
@@ -77,22 +92,6 @@ module Runner =
                             match current.Player, current.Song with
                             | None, Some song -> Playback.play song onEnded current
                             | _ -> Playback.resume current
-
-                let rec nextSong() = 
-                    let advance () =
-                        let current = playback.Peek
-                        match current.Song with
-                        | Some song ->
-                            match tryNext song with
-                            | Some next ->
-                                playback.Value <- Playback.play next onEnded current
-                            | None ->
-                                playback.Value <- Playback.complete current
-                        | _ -> ()
-
-                    if Dispatcher.UIThread.CheckAccess() then advance ()
-                    else Dispatcher.UIThread.Post advance
-
 
                 let onVisibleOrder nextSort visible =
                     if sort.Peek <> nextSort then
