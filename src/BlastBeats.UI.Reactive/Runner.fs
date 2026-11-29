@@ -150,27 +150,33 @@ module Runner =
                     if editingPlaylistId.Peek = Some playlistId then
                         editingPlaylistId.Value <- None
 
-                let view =
-                    RootViews.appView
-                        reading
-                        rows
-                        playback.Value
-                        currentSort
-                        onPlay
-                        onToggle
-                        nextSong
-                        onVisibleOrder
+                let menu = RootViews.fileMenu (fun () -> settingsOpen.Value <- true)
+                let player = SongPlayer.songPlayerView playback.Value onToggle nextSong
+                let playlistPanel =
+                    PlaylistPanel.view
                         shownMaster
                         userPlaylists
                         editingId
                         onStartRename
                         onCommitRename
                         onCreatePlaylist
+                let songs =
+                    RootViews.songsTableView reading rows currentSort onPlay onVisibleOrder
+                let settingsModal =
+                    AppSettingsModal.view
                         settings
                         isSettingsOpen
-                        (fun () -> settingsOpen.Value <- true)
                         onBrowseSettings
                         (fun () -> settingsOpen.Value <- false)
+
+                let view =
+                    RootViews.appView
+                        menu
+                        player
+                        playlistPanel
+                        songs
+                        settingsModal
+                        (not isSettingsOpen)
 
                 (host :> IViewHost).Update (Some view)
             )

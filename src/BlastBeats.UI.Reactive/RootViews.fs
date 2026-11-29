@@ -14,7 +14,7 @@ module RootViews =
     open Avalonia.FuncUI.DSL
     open Avalonia.FuncUI.Types
 
-    let private fileMenu (onOpenSettings : unit -> unit) =
+    let fileMenu (onOpenSettings : unit -> unit) =
         let exitApp _ =
             match Application.Current.ApplicationLifetime with
             | :? IClassicDesktopStyleApplicationLifetime as desktop -> desktop.Shutdown()
@@ -110,39 +110,26 @@ module RootViews =
             songsGrid rows sort onPlay onVisibleOrder true None
 
     let appView
-        (reading : Reading<Song array>)
-        (rows : Song array)
-        (playback : Playback)
-        (sort : SongDataTableView.SongSort option)
-        (onPlay : Song -> unit)
-        (onToggle : unit -> unit)
-        nextSong
-        (onVisibleOrder : SongDataTableView.SongSort option -> Song array -> unit)
-        masterPlaylist
-        playlists
-        editingPlaylistId
-        onStartRename
-        onCommitRename
-        onCreatePlaylist
-        (settings : AppSettings)
-        (settingsOpen : bool)
-        (onOpenSettings : unit -> unit)
-        (onBrowseSettings : unit -> unit)
-        (onCloseSettings : unit -> unit)
+        (menu : IView)
+        (player : IView)
+        (playlists : IView)
+        (songs : IView)
+        (settings : IView)
+        (contentEnabled : bool)
         : IView =
             Grid.create [
                 Grid.children [
                     DockPanel.create [
-                        DockPanel.isEnabled (not settingsOpen)
+                        DockPanel.isEnabled contentEnabled
                         DockPanel.children [
                             Border.create [
                                 Border.dock Dock.Top
-                                Border.child (fileMenu onOpenSettings)
+                                Border.child menu
                             ]
                             Border.create [
                                 Border.dock Dock.Top
                                 Visual.clipToBounds false
-                                Border.child (SongPlayer.songPlayerView playback onToggle nextSong)
+                                Border.child player
                             ]
                             Border.create [
                                 Border.dock Dock.Left
@@ -150,20 +137,12 @@ module RootViews =
                                 Border.cornerRadius (CornerRadius 12.0)
                                 Border.clipToBounds true
                                 Border.margin (10.0, 0.0, 0.0, 0.0)
-                                Border.child (
-                                    PlaylistPanel.view
-                                        masterPlaylist
-                                        playlists
-                                        editingPlaylistId
-                                        onStartRename
-                                        onCommitRename
-                                        onCreatePlaylist
-                                )
+                                Border.child playlists
                             ]
-                            songsTableView reading rows sort onPlay onVisibleOrder
+                            songs
                         ]
                     ]
-                    AppSettingsModal.view settings settingsOpen onBrowseSettings onCloseSettings
+                    settings
                 ]
             ]
             :> IView
