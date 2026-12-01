@@ -34,7 +34,21 @@ module Runner =
             let playingPlaylistId = createSignal (None : Guid option)
             let editingPlaylistId = createSignal (None : Guid option)
             let settingsOpen = createSignal false
-            onCleanup (fun () -> Playback.release playback.Peek)
+            let columnLayout = ref SongGridColumns.defaults
+            let layoutSeeded = ref false
+            let layoutFromUser = ref false
+            // Width drags report every pixel. Write the file once the drag settles.
+            let saveTimer = DispatcherTimer(Interval = TimeSpan.FromMilliseconds 300.0)
+            let queueSettingsSave () =
+                saveTimer.Stop()
+                saveTimer.Start()
+            let onLayoutChanged layout =
+                layoutFromUser.Value <- true
+                columnLayout.Value <- layout
+                queueSettingsSave ()
+            onCleanup (fun () ->
+                saveTimer.Stop()
+                Playback.release playback.Peek)
 
             let librarySongs () =
                 let songs = library.Songs.Peek
@@ -135,6 +149,11 @@ module Runner =
                 | Some directory -> { loaded with SourceDirectory = directory }
                 | None -> loaded
 
+            saveTimer.Tick.Add(fun _ ->
+                saveTimer.Stop()
+                AppState.save library columnLayout.Value
+            )
+
             let onBrowseSettings () =
                 let pick = async {
                     let topLevel = TopLevel.GetTopLevel shell.Root
@@ -146,7 +165,8 @@ module Runner =
                         let! folders = topLevel.StorageProvider.OpenFolderPickerAsync options |> Async.AwaitTask
                         if not (Seq.isEmpty folders) then
                             let folder = Seq.head folders
-                            AppState.applySourceDirectory library (Some folder.Path.LocalPath)
+                            saveTimer.Stop()
+                            AppState.applySourceDirectory library columnLayout.Value (Some folder.Path.LocalPath)
                 }
                 pick |> Async.StartImmediate
 
@@ -185,6 +205,15 @@ module Runner =
             )
 
             createEffect (fun () ->
+                if not layoutSeeded.Value then
+                    match library.Settings.TryValue with
+                    | Ready settings ->
+                        layoutSeeded.Value <- true
+                        if not layoutFromUser.Value then
+                            columnLayout.Value <- settings.SongGridColumns
+                    | Failed _ ->
+                        layoutSeeded.Value <- true
+                    | Pending -> ()
                 let reading = library.Songs.TryValue
                 let viewingId = viewingPlaylistId.Value
                 let master = masterPlaylist.Value
@@ -198,7 +227,7 @@ module Runner =
                     | _ -> Array.empty
                 update
                     shell.Songs
-                    (RootViews.songsTableView reading rows onPlay getPlaylists onAddToPlaylist)
+                    (RootViews.songsTableView reading rows onPlay getPlaylists onAddToPlaylist onLayoutChanged columnLayout.Value)
             )
 
             createEffect (fun () ->

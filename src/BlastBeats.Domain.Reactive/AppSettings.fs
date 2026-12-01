@@ -3,10 +3,28 @@ namespace BlastBeats.Domain.Reactive
 open System
 open System.IO
 open System.Text.Json
+open System.Text.Json.Nodes
 open BlastBeats.Domain.Reactive.Types
 
 module AppSettings = 
     let private settingsFilePath appSettings = Path.Combine(appSettings.LocalAppDataPath, APP_SETTINGS_FILENAME)
+
+    // Older settings files have no SongGridColumns property. Fill it before
+    // deserialize so the record constructor still succeeds.
+    let private ensureSongGridColumns (jsonString : string) =
+        let root = JsonNode.Parse jsonString
+        let obj = root.AsObject()
+        match obj["SongGridColumns"] with
+        | null ->
+            obj["SongGridColumns"] <- JsonSerializer.SerializeToNode SongGridColumns.defaults
+        | node when node.GetValueKind() = JsonValueKind.Null ->
+            obj["SongGridColumns"] <- JsonSerializer.SerializeToNode SongGridColumns.defaults
+        | _ -> ()
+        obj.ToJsonString()
+
+    let private readSettings jsonString =
+        let settings = JsonSerializer.Deserialize<AppSettings>(ensureSongGridColumns jsonString)
+        { settings with SongGridColumns = SongGridColumns.normalize settings.SongGridColumns }
 
     let private tryLoadAppSettings defaultPrefs =
         let settingsFilePath = settingsFilePath defaultPrefs
@@ -14,9 +32,7 @@ module AppSettings =
         then
             async {
                 let! jsonString = File.ReadAllTextAsync settingsFilePath |> Async.AwaitTask
-                let newPrefs = JsonSerializer.Deserialize<AppSettings> jsonString
-
-                return newPrefs
+                return readSettings jsonString
             }
         else async { return defaultPrefs }
 
@@ -31,9 +47,7 @@ module AppSettings =
         then
             task {
                 let! jsonString = File.ReadAllTextAsync settingsFilePath
-                let newPrefs = JsonSerializer.Deserialize<AppSettings> jsonString
-
-                return newPrefs
+                return readSettings jsonString
             }
         else System.Threading.Tasks.Task.FromResult defaultPrefs
 

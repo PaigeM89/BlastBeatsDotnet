@@ -71,13 +71,13 @@ module RootViews =
 
     // make sure to use a single grid and add the overlay; trying to create multiple grids
     // causes issues due to shared resources.
-    let private songsGrid rows onPlay getPlaylists onAddToPlaylist enabled overlayText =
+    let private songsGrid rows onPlay getPlaylists onAddToPlaylist onLayoutChanged layout enabled overlayText =
         Border.create [
             Border.margin (10.0, 0.0, 10.0, 10.0)
             Border.child (
                 Grid.create [
                     Grid.children [
-                        yield SongDataTableView.songsDataTableView rows onPlay getPlaylists onAddToPlaylist enabled
+                        yield SongDataTableView.songsDataTableView rows onPlay getPlaylists onAddToPlaylist onLayoutChanged layout enabled
                         match overlayText with
                         | Some text -> yield loadingModal text
                         | None -> ()
@@ -107,14 +107,16 @@ module RootViews =
         (onPlay : Song -> unit)
         (getPlaylists : unit -> Playlist array)
         (onAddToPlaylist : Guid -> uint64 array -> unit)
+        (onLayoutChanged : SongGridColumnSetting array -> unit)
+        (layout : SongGridColumnSetting array)
         : IView =
         match reading with
         | Pending ->
-            songsGrid rows onPlay getPlaylists onAddToPlaylist false (Some "Loading")
+            songsGrid rows onPlay getPlaylists onAddToPlaylist onLayoutChanged layout false (Some "Loading")
         | Failed error ->
-            songsGrid rows onPlay getPlaylists onAddToPlaylist false (Some error.Message)
+            songsGrid rows onPlay getPlaylists onAddToPlaylist onLayoutChanged layout false (Some error.Message)
         | Ready _ ->
-            songsGrid rows onPlay getPlaylists onAddToPlaylist true None
+            songsGrid rows onPlay getPlaylists onAddToPlaylist onLayoutChanged layout true None
 
     type Shell = {
         Root : Control

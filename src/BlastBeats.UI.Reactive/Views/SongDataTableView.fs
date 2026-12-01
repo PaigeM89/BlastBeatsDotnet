@@ -10,6 +10,7 @@ open Avalonia.Controls
 open Avalonia.Input
 open Avalonia.Interactivity
 open Avalonia.Layout
+open Avalonia.FuncUI.Builder
 open Avalonia.FuncUI.DSL
 open Avalonia.FuncUI.Types
 open Avalonia.VisualTree
@@ -177,8 +178,9 @@ module SongDataTableView =
     let private star (weight : float) =
         DataGridLength(weight, DataGridLengthUnitType.Star)
 
-    let private column (header : string) (weight : float) cell =
+    let private column (key : string) (header : string) (weight : float) cell =
         DataGridTemplateColumn.create [
+            DataGridColumn.columnKey key
             DataGridColumn.header header
             DataGridColumn.width (star weight)
             DataGridColumn.canUserSort false
@@ -187,11 +189,134 @@ module SongDataTableView =
             )
         ]
 
+    let private sameLayout (left : SongGridColumnSetting array) (right : SongGridColumnSetting array) =
+        left.Length = right.Length && Array.forall2 (=) left right
+
+    let private columnKeyString (column : DataGridColumn) =
+        match column.ColumnKey with
+        | :? string as key -> Some key
+        | _ -> None
+
+    let private unitName (width : DataGridLength) =
+        if width.IsStar then SongGridColumns.starUnit
+        elif width.IsAbsolute then SongGridColumns.pixelUnit
+        else SongGridColumns.starUnit
+
+    let private readLayout (grid : DataGrid) =
+        grid.Columns
+        |> Seq.choose (fun column ->
+            match columnKeyString column with
+            | None -> None
+            | Some key ->
+                let width = column.Width
+                Some {
+                    Key = key
+                    DisplayIndex = column.DisplayIndex
+                    Width = width.Value
+                    Unit = unitName width
+                })
+        |> Seq.sortBy (fun column -> column.DisplayIndex)
+        |> Array.ofSeq
+
+    let private lengthOf (setting : SongGridColumnSetting) =
+        let unit =
+            if setting.Unit = SongGridColumns.pixelUnit then DataGridLengthUnitType.Pixel
+            else DataGridLengthUnitType.Star
+        DataGridLength(setting.Width, unit)
+
+    type private LayoutHook = {
+        Applying : bool ref
+        Last : SongGridColumnSetting array option ref
+        Listening : bool ref
+        Notify : (SongGridColumnSetting array -> unit) ref
+    }
+
+    let private layoutHook (grid : DataGrid) =
+        match grid.Tag with
+        | :? LayoutHook as hook -> hook
+        | _ ->
+            let hook = {
+                Applying = ref false
+                Last = ref None
+                Listening = ref false
+                Notify = ref ignore
+            }
+            grid.Tag <- hook
+            hook
+
+    let private applyLayout (grid : DataGrid) (layout : SongGridColumnSetting array) =
+        if grid.Columns.Count = 0 || layout.Length = 0 then ()
+        else
+            let live = readLayout grid
+            if sameLayout live layout then ()
+            else
+                let hook = layoutHook grid
+                hook.Applying.Value <- true
+                try
+                    let byKey = layout |> Array.map (fun column -> column.Key, column) |> Map.ofArray
+                    for column in grid.Columns do
+                        match columnKeyString column with
+                        | None -> ()
+                        | Some key ->
+                            match Map.tryFind key byKey with
+                            | None -> ()
+                            | Some setting ->
+                                let width = lengthOf setting
+                                if column.Width.UnitType <> width.UnitType || column.Width.Value <> width.Value then
+                                    column.Width <- width
+                    layout
+                    |> Array.sortBy (fun column -> column.DisplayIndex)
+                    |> Array.iter (fun setting ->
+                        match grid.Columns |> Seq.tryFind (fun column -> columnKeyString column = Some setting.Key) with
+                        | Some column when column.DisplayIndex <> setting.DisplayIndex ->
+                            column.DisplayIndex <- setting.DisplayIndex
+                        | _ -> ())
+                    hook.Last.Value <- Some (layout |> Array.sortBy (fun column -> column.DisplayIndex))
+                finally
+                    hook.Applying.Value <- false
+
+    let private columnLayoutAttr (layout : SongGridColumnSetting array) =
+        // A fresh array each view makes FuncUI reapply after the columns are patched.
+        let layout = Array.copy layout
+        let getter (grid : DataGrid) = readLayout grid
+        let setter (grid : DataGrid, layout : SongGridColumnSetting array) = applyLayout grid layout
+        AttrBuilder<DataGrid>.CreateProperty<SongGridColumnSetting array>(
+            "SongGridColumnLayout",
+            layout,
+            ValueSome getter,
+            ValueSome setter,
+            ValueNone,
+            fun () -> SongGridColumns.defaults)
+
+    let private attachLayoutTracking (grid : DataGrid) (onLayoutChanged : SongGridColumnSetting array -> unit) =
+        let hook = layoutHook grid
+        hook.Notify.Value <- onLayoutChanged
+        if not hook.Listening.Value then
+            hook.Listening.Value <- true
+            let publish () =
+                if not hook.Applying.Value then
+                    let layout = readLayout grid
+                    if layout.Length > 0 then
+                        match hook.Last.Value with
+                        | Some previous when sameLayout previous layout -> ()
+                        | _ ->
+                            hook.Last.Value <- Some layout
+                            hook.Notify.Value layout
+            grid.ColumnReordered.Add(fun _ -> publish ())
+            DataGridColumn.WidthProperty.Changed.Add(fun change ->
+                if not hook.Applying.Value then
+                    match change.Sender with
+                    | :? DataGridColumn as column when grid.Columns.Contains column ->
+                        publish ()
+                    | _ -> ())
+
     let songsDataTableView
         (rows : Song array)
         (onPlay : Song -> unit)
         (getPlaylists : unit -> Playlist array)
         (onAddToPlaylist : Guid -> uint64 array -> unit)
+        (onLayoutChanged : SongGridColumnSetting array -> unit)
+        (layout : SongGridColumnSetting array)
         (enabled : bool)
         =
         let optionalFieldTemplate field = 
@@ -214,7 +339,6 @@ module SongDataTableView =
             DataGrid.useLogicalScrollable true
             DataGrid.background "DarkBlue"
             DataGrid.styles [ (alternatingRowStyle :> IStyle) ]
-            AvaloniaObject.init (fun grid -> attachContextMenu grid getPlaylists onAddToPlaylist)
             DataGrid.onDoubleTapped (fun e ->
                 match trySongFromDoubleTap e with
                 | Some song -> onPlay song
@@ -222,12 +346,17 @@ module SongDataTableView =
             )
             DataGrid.items rows
             DataGrid.columns [
-                column "Track" 0.6 (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
-                column "Song Title" 3.0 (fun song -> fieldTemplate song.Title)
-                column "Artist" 2.2 (fun song -> fieldTemplate song.Artist)
-                column "Album" 2.2 (fun song -> fieldTemplate song.Album)
-                column "Genre(s)" 1.6 (fun song -> genresToSting song |> fieldTemplate)
-                column "Duration" 0.8 (fun song -> song |> durationToDisplayString |> fieldTemplate)
-                column "Year" 0.6 (fun song -> song.Year |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
+                column SongGridColumns.track "Track" 0.6 (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
+                column SongGridColumns.title "Song Title" 3.0 (fun song -> fieldTemplate song.Title)
+                column SongGridColumns.artist "Artist" 2.2 (fun song -> fieldTemplate song.Artist)
+                column SongGridColumns.album "Album" 2.2 (fun song -> fieldTemplate song.Album)
+                column SongGridColumns.genres "Genre(s)" 1.6 (fun song -> genresToSting song |> fieldTemplate)
+                column SongGridColumns.duration "Duration" 0.8 (fun song -> song |> durationToDisplayString |> fieldTemplate)
+                column SongGridColumns.year "Year" 0.6 (fun song -> song.Year |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
             ]
+            columnLayoutAttr layout
+            AvaloniaObject.init (fun grid ->
+                attachContextMenu grid getPlaylists onAddToPlaylist
+                attachLayoutTracking grid onLayoutChanged
+            )
         ]

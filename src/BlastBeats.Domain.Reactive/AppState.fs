@@ -36,11 +36,20 @@ module AppState =
 
         { Settings = settings; SourceOverride = sourceOverride; Songs = songs }
 
-    let applySourceDirectory (state : State) (directory : string option) =
-        state.SourceOverride.Value <- Some directory
-        let baseSettings =
+    let currentSettings (state : State) (columns : SongGridColumnSetting array) =
+        let loaded =
             match state.Settings.TryValue with
-            | Ready loaded -> loaded
+            | Ready value -> value
             | _ -> AppSettings.Default()
-        let next = { baseSettings with SourceDirectory = directory }
-        AppSettings.saveAppSettings next |> ignore
+        let withSource =
+            match state.SourceOverride.Value with
+            | Some directory -> { loaded with SourceDirectory = directory }
+            | None -> loaded
+        { withSource with SongGridColumns = columns }
+
+    let save (state : State) (columns : SongGridColumnSetting array) =
+        AppSettings.saveAppSettings (currentSettings state columns) |> ignore
+
+    let applySourceDirectory (state : State) (columns : SongGridColumnSetting array) (directory : string option) =
+        state.SourceOverride.Value <- Some directory
+        save state columns

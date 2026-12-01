@@ -14,15 +14,82 @@ module Types =
         let localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         Path.Combine(localAppData, "BlastBeats")
 
+    type SongGridColumnSetting = {
+        Key : string
+        DisplayIndex : int
+        Width : float
+        Unit : string
+    }
+
+    module SongGridColumns =
+        let starUnit = "Star"
+        let pixelUnit = "Pixel"
+
+        let track = "track"
+        let title = "title"
+        let artist = "artist"
+        let album = "album"
+        let genres = "genres"
+        let duration = "duration"
+        let year = "year"
+
+        let defaults = [|
+            { Key = track; DisplayIndex = 0; Width = 0.6; Unit = starUnit }
+            { Key = title; DisplayIndex = 1; Width = 3.0; Unit = starUnit }
+            { Key = artist; DisplayIndex = 2; Width = 2.2; Unit = starUnit }
+            { Key = album; DisplayIndex = 3; Width = 2.2; Unit = starUnit }
+            { Key = genres; DisplayIndex = 4; Width = 1.6; Unit = starUnit }
+            { Key = duration; DisplayIndex = 5; Width = 0.8; Unit = starUnit }
+            { Key = year; DisplayIndex = 6; Width = 0.6; Unit = starUnit }
+        |]
+
+        let private knownUnit unit =
+            unit = starUnit || unit = pixelUnit
+
+        // Drop unknown keys, repair bad widths, append columns added since the file was saved,
+        // and rewrite display indexes to a dense 0..n-1 in saved visual order.
+        let normalize (saved : SongGridColumnSetting array) =
+            let saved = if isNull saved then [||] else saved
+            let known =
+                defaults
+                |> Array.map (fun column -> column.Key, column)
+                |> Map.ofArray
+            let recognized = ResizeArray<SongGridColumnSetting>()
+            let seen = System.Collections.Generic.HashSet<string>()
+            for column in saved do
+                match Map.tryFind column.Key known with
+                | Some fallback when seen.Add column.Key ->
+                    let width, unit =
+                        if column.Width > 0.0 && knownUnit column.Unit then
+                            column.Width, column.Unit
+                        else
+                            fallback.Width, fallback.Unit
+                    recognized.Add {
+                        Key = column.Key
+                        DisplayIndex = column.DisplayIndex
+                        Width = width
+                        Unit = unit
+                    }
+                | _ -> ()
+            let present = recognized |> Seq.map (fun column -> column.Key) |> Set.ofSeq
+            let missing =
+                defaults |> Array.filter (fun column -> not (Set.contains column.Key present))
+            let ordered = recognized |> Seq.sortBy (fun column -> column.DisplayIndex)
+            Seq.append ordered missing
+            |> Seq.mapi (fun index column -> { column with DisplayIndex = index })
+            |> Array.ofSeq
+
     type AppSettings = {
         LocalAppDataPath : string
         SourceDirectory : string option
         Volume: byte
+        SongGridColumns : SongGridColumnSetting array
     } with
         static member Default() = {
             LocalAppDataPath = getLocalAppDataPath()
             SourceDirectory = None
             Volume = byte 100
+            SongGridColumns = SongGridColumns.defaults
         }
 
     type SongLoadError =
