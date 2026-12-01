@@ -30,6 +30,7 @@ module Runner =
             let playback = createSignal <| Playback.Default()
             let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
             let playlists = createSignal Array.empty<Playlist>
+            let searchQuery = createSignal ""
             let viewingPlaylistId = createSignal masterPlaylist.Peek.Id
             let playingPlaylistId = createSignal (None : Guid option)
             let editingPlaylistId = createSignal (None : Guid option)
@@ -46,8 +47,19 @@ module Runner =
                 layoutFromUser.Value <- true
                 columnLayout.Value <- layout
                 queueSettingsSave ()
+            // Filter after typing pauses, so each keystroke does not rebuild the song grid.
+            let searchTimer = DispatcherTimer(Interval = TimeSpan.FromMilliseconds 300.0)
+            let pendingSearch = ref ""
+            searchTimer.Tick.Add(fun _ ->
+                searchTimer.Stop()
+                searchQuery.Value <- pendingSearch.Value)
+            let onSearchChanged text =
+                pendingSearch.Value <- if isNull text then "" else text
+                searchTimer.Stop()
+                searchTimer.Start()
             onCleanup (fun () ->
                 dataGridSaveTimer.Stop()
+                searchTimer.Stop()
                 Playback.release playback.Peek)
 
             let librarySongs () =
@@ -191,7 +203,7 @@ module Runner =
             )
 
             createEffect (fun () ->
-                update shell.Search (Search.searchView ignore)
+                update shell.Search (Search.searchView onSearchChanged)
             )
 
             createEffect (fun () ->
@@ -222,11 +234,14 @@ module Runner =
                 let viewingId = viewingPlaylistId.Value
                 let master = masterPlaylist.Value
                 let userPlaylists = playlists.Value
+                let query = searchQuery.Value
                 let rows =
                     match reading with
                     | Ready songs ->
                         match Playlists.tryFind viewingId master userPlaylists with
-                        | Some playlist -> Playlists.songsInOrder playlist songs
+                        | Some playlist ->
+                            Playlists.songsInOrder playlist songs
+                            |> Array.filter (Playlists.matchesSearch query)
                         | None -> [||]
                     | _ -> Array.empty
                 update

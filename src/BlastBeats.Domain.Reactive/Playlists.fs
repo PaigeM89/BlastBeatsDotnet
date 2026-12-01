@@ -50,6 +50,20 @@ module Playlists =
         else
             playlists |> Array.tryFind (fun playlist -> playlist.Id = playlistId)
 
+    // Empty text shows the whole playlist. Otherwise any of the four fields may contain the text.
+    let matchesSearch (query : string) (song : Song) =
+        let query = if isNull query then "" else query.Trim()
+        if query.Length = 0 then
+            true
+        else
+            let contains (value : string) =
+                not (isNull value)
+                && value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+            contains song.Title
+            || contains song.Artist
+            || contains song.Album
+            || song.Genres |> List.exists contains
+
     let songsInOrder playlist (librarySongs : Song array) =
         let byId =
             librarySongs
