@@ -38,16 +38,16 @@ module Runner =
             let layoutSeeded = ref false
             let layoutFromUser = ref false
             // Width drags report every pixel. Write the file once the drag settles.
-            let saveTimer = DispatcherTimer(Interval = TimeSpan.FromMilliseconds 300.0)
+            let dataGridSaveTimer = DispatcherTimer(Interval = TimeSpan.FromMilliseconds 300.0)
             let queueSettingsSave () =
-                saveTimer.Stop()
-                saveTimer.Start()
+                dataGridSaveTimer.Stop()
+                dataGridSaveTimer.Start()
             let onLayoutChanged layout =
                 layoutFromUser.Value <- true
                 columnLayout.Value <- layout
                 queueSettingsSave ()
             onCleanup (fun () ->
-                saveTimer.Stop()
+                dataGridSaveTimer.Stop()
                 Playback.release playback.Peek)
 
             let librarySongs () =
@@ -149,8 +149,8 @@ module Runner =
                 | Some directory -> { loaded with SourceDirectory = directory }
                 | None -> loaded
 
-            saveTimer.Tick.Add(fun _ ->
-                saveTimer.Stop()
+            dataGridSaveTimer.Tick.Add(fun _ ->
+                dataGridSaveTimer.Stop()
                 AppState.save library columnLayout.Value
             )
 
@@ -165,7 +165,7 @@ module Runner =
                         let! folders = topLevel.StorageProvider.OpenFolderPickerAsync options |> Async.AwaitTask
                         if not (Seq.isEmpty folders) then
                             let folder = Seq.head folders
-                            saveTimer.Stop()
+                            dataGridSaveTimer.Stop()
                             AppState.applySourceDirectory library columnLayout.Value (Some folder.Path.LocalPath)
                 }
                 pick |> Async.StartImmediate
@@ -188,6 +188,10 @@ module Runner =
 
             createEffect (fun () ->
                 update shell.Player (SongPlayer.songPlayerView playback.Value onToggle nextSong)
+            )
+
+            createEffect (fun () ->
+                update shell.Search (Search.searchView ignore)
             )
 
             createEffect (fun () ->

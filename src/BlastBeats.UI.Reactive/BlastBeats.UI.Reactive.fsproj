@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="Components\ProDataGrid.fs" />
     <Compile Include="Components\Icons.fs" />
+    <Compile Include="Views\Search.fs" />
     <Compile Include="Views\SongDataTableView.fs" />
     <Compile Include="Views\SongPlayer.fs" />
     <Compile Include="Views\Playlists.fs" />

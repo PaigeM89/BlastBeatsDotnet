@@ -123,6 +123,7 @@ module RootViews =
         Dock : DockPanel
         Menu : HostControl
         Player : HostControl
+        Search : HostControl
         Playlists : HostControl
         Songs : HostControl
         Settings : HostControl
@@ -130,6 +131,7 @@ module RootViews =
 
     let shell () =
         let menuHost = HostControl()
+        let searchHost = HostControl()
         let playerHost = HostControl()
         let playlistHost = HostControl()
         let songsHost = HostControl()
@@ -138,8 +140,29 @@ module RootViews =
         let menuBorder = Border(Child = menuHost)
         DockPanel.SetDock(menuBorder, Dock.Top)
 
+        // Equal star columns on either side keep the player in the center of the
+        // header. Search lives in the right column, aligned to the edge.
+        let headerGrid = Grid(Background = Brushes.LightGray)
+        headerGrid.ColumnDefinitions.Add(ColumnDefinition(Width = GridLength(1.0, GridUnitType.Star)))
+        headerGrid.ColumnDefinitions.Add(ColumnDefinition(Width = GridLength.Auto))
+        headerGrid.ColumnDefinitions.Add(ColumnDefinition(Width = GridLength(1.0, GridUnitType.Star)))
+
         let playerBorder = Border(Child = playerHost, ClipToBounds = false)
-        DockPanel.SetDock(playerBorder, Dock.Top)
+        playerBorder.HorizontalAlignment <- HorizontalAlignment.Center
+        playerBorder.VerticalAlignment <- VerticalAlignment.Center
+        Grid.SetColumn(playerBorder, 1)
+
+        let searchBorder = Border(Child = searchHost, ClipToBounds = false)
+        searchBorder.HorizontalAlignment <- HorizontalAlignment.Right
+        searchBorder.VerticalAlignment <- VerticalAlignment.Center
+        searchBorder.Margin <- Thickness(0.0, 0.0, 10.0, 0.0)
+        Grid.SetColumn(searchBorder, 2)
+
+        headerGrid.Children.Add(playerBorder) |> ignore
+        headerGrid.Children.Add(searchBorder) |> ignore
+
+        let headerBorder = Border(Child = headerGrid, ClipToBounds = false)
+        DockPanel.SetDock(headerBorder, Dock.Top)
 
         let playlistBorder =
             Border(
@@ -153,7 +176,7 @@ module RootViews =
 
         let dock = DockPanel()
         dock.Children.Add menuBorder |> ignore
-        dock.Children.Add playerBorder |> ignore
+        dock.Children.Add headerBorder |> ignore
         dock.Children.Add playlistBorder |> ignore
         dock.Children.Add songsHost |> ignore
 
@@ -168,6 +191,7 @@ module RootViews =
             Dock = dock
             Menu = menuHost
             Player = playerHost
+            Search = searchHost
             Playlists = playlistHost
             Songs = songsHost
             Settings = settingsHost
