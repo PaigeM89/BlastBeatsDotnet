@@ -24,7 +24,12 @@ module AppSettings =
 
     let private readSettings jsonString =
         let settings = JsonSerializer.Deserialize<AppSettings>(ensureSongGridColumns jsonString)
-        { settings with SongGridColumns = SongGridColumns.normalize settings.SongGridColumns }
+        // Older settings files have no DisabledSongIds property, which deserializes to null.
+        let disabled =
+            if isNull (box settings.DisabledSongIds) then Set.empty else settings.DisabledSongIds
+        { settings with
+            SongGridColumns = SongGridColumns.normalize settings.SongGridColumns
+            DisabledSongIds = disabled }
 
     let private tryLoadAppSettings defaultPrefs =
         let settingsFilePath = settingsFilePath defaultPrefs

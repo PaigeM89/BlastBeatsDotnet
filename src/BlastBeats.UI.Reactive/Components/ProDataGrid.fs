@@ -152,6 +152,18 @@ module ProDataGrid =
                     ValueNone,
                     fun () -> true)
 
+            static member canUserResize<'t when 't :> DataGridColumn>(value: bool) : IAttr<'t> =
+                let getter : 't -> bool = fun column -> column.CanUserResize
+                let setter : 't * bool -> unit = fun (column, value) -> column.CanUserResize <- value
+
+                AttrBuilder<'t>.CreateProperty<bool>(
+                    "CanUserResize",
+                    value,
+                    ValueSome getter,
+                    ValueSome setter,
+                    ValueNone,
+                    fun () -> true)
+
             static member columnKey<'t when 't :> DataGridColumn>(value: obj) : IAttr<'t> =
                 let getter : 't -> obj = fun column -> column.ColumnKey
                 let setter : 't * obj -> unit = fun (column, value) -> column.ColumnKey <- value

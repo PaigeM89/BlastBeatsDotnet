@@ -25,6 +25,7 @@ module Types =
         let starUnit = "Star"
         let pixelUnit = "Pixel"
 
+        let enabled = "enabled"
         let track = "track"
         let title = "title"
         let artist = "artist"
@@ -34,13 +35,14 @@ module Types =
         let year = "year"
 
         let defaults = [|
-            { Key = track; DisplayIndex = 0; Width = 0.6; Unit = starUnit }
-            { Key = title; DisplayIndex = 1; Width = 3.0; Unit = starUnit }
-            { Key = artist; DisplayIndex = 2; Width = 2.2; Unit = starUnit }
-            { Key = album; DisplayIndex = 3; Width = 2.2; Unit = starUnit }
-            { Key = genres; DisplayIndex = 4; Width = 1.6; Unit = starUnit }
-            { Key = duration; DisplayIndex = 5; Width = 0.8; Unit = starUnit }
-            { Key = year; DisplayIndex = 6; Width = 0.6; Unit = starUnit }
+            { Key = enabled; DisplayIndex = 0; Width = 44.0; Unit = pixelUnit }
+            { Key = track; DisplayIndex = 1; Width = 0.6; Unit = starUnit }
+            { Key = title; DisplayIndex = 2; Width = 3.0; Unit = starUnit }
+            { Key = artist; DisplayIndex = 3; Width = 2.2; Unit = starUnit }
+            { Key = album; DisplayIndex = 4; Width = 2.2; Unit = starUnit }
+            { Key = genres; DisplayIndex = 5; Width = 1.6; Unit = starUnit }
+            { Key = duration; DisplayIndex = 6; Width = 0.8; Unit = starUnit }
+            { Key = year; DisplayIndex = 7; Width = 0.6; Unit = starUnit }
         |]
 
         let private knownUnit unit =
@@ -75,21 +77,30 @@ module Types =
             let missing =
                 defaults |> Array.filter (fun column -> not (Set.contains column.Key present))
             let ordered = recognized |> Seq.sortBy (fun column -> column.DisplayIndex)
-            Seq.append ordered missing
-            |> Seq.mapi (fun index column -> { column with DisplayIndex = index })
-            |> Array.ofSeq
+            // The enabled checkbox is new. Put it first when a saved layout does not have it yet.
+            let introduced, appended =
+                missing |> Array.partition (fun column -> column.Key = enabled)
+            [|
+                yield! introduced
+                yield! ordered
+                yield! appended
+            |]
+            |> Array.mapi (fun index column -> { column with DisplayIndex = index })
 
     type AppSettings = {
         LocalAppDataPath : string
         SourceDirectory : string option
         Volume: byte
         SongGridColumns : SongGridColumnSetting array
+        /// Song ids excluded from auto-play.
+        DisabledSongIds : Set<uint64>
     } with
         static member Default() = {
             LocalAppDataPath = getLocalAppDataPath()
             SourceDirectory = None
             Volume = byte 100
             SongGridColumns = SongGridColumns.defaults
+            DisabledSongIds = Set.empty
         }
 
     type SongLoadError =

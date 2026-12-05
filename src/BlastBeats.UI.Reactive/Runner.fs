@@ -58,6 +58,8 @@ module Runner =
             searchTimer.Stop()
             searchTimer.Start()
         onCleanup (fun () ->
+            if dataGridSaveTimer.IsEnabled then
+                AppState.save appState columnLayout
             dataGridSaveTimer.Stop()
             searchTimer.Stop()
             Playback.release playback.Peek)
@@ -77,7 +79,11 @@ module Runner =
         let tryNext (song : Song) =
             match playingPlaylistId.Peek with
             | None -> None
-            | Some playlistId -> Playlists.tryGetNextSong (rowsFor playlistId) song
+            | Some playlistId ->
+                Playlists.tryGetNextSong
+                    (fun candidate -> AppState.isSongEnabled appState candidate.Id)
+                    (rowsFor playlistId)
+                    song
 
         let rec onEnded () =
             let advance () =
@@ -108,6 +114,12 @@ module Runner =
 
             if Dispatcher.UIThread.CheckAccess() then advance ()
             else Dispatcher.UIThread.Post advance
+
+        let isSongEnabled songId = AppState.isSongEnabled appState songId
+
+        let onSongEnabledChanged (song : Song) (enabled : bool) =
+            if AppState.setSongEnabled appState song.Id enabled then
+                queueSettingsSave ()
 
         let onPlay (song : Song) =
             let current = playback.Peek
@@ -246,7 +258,7 @@ module Runner =
                 | _ -> Array.empty
             update
                 shell.Songs
-                (RootViews.songsTableView reading rows onPlay getPlaylists onAddToPlaylist onLayoutChanged columnLayout)
+                (RootViews.songsTableView reading rows onPlay isSongEnabled onSongEnabledChanged getPlaylists onAddToPlaylist onLayoutChanged columnLayout)
         )
 
         createEffect (fun () ->

@@ -25,6 +25,17 @@ module SongDataTableView =
         style.Setters.Add(Setter(DataGridRow.BackgroundProperty, SolidColorBrush(Color.Parse("#15808080"))))
         style
 
+    let private disabledRowClass = "songDisabled"
+
+    // Only the text dims, so the checkbox stays readable for re-enabling the song.
+    let private disabledRowStyle =
+        let style = Style(fun s -> s.OfType<DataGridRow>().Class(disabledRowClass).Descendant().OfType<TextBlock>())
+        style.Setters.Add(Setter(Visual.OpacityProperty, 0.4))
+        style
+
+    let private applyRowState (row : DataGridRow) (enabled : bool) =
+        row.Classes.Set(disabledRowClass, not enabled)
+
     let private trySongFromSource (source : obj) =
         match source with
         | :? Visual as visual ->
@@ -38,6 +49,11 @@ module SongDataTableView =
 
     let private trySongFromDoubleTap (e : TappedEventArgs) =
         trySongFromSource e.Source
+
+    let private isInCheckBox (source : obj) =
+        match source with
+        | :? Visual as visual -> not (isNull (visual.FindAncestorOfType<CheckBox>(true)))
+        | _ -> false
 
     let private selectedSongs (grid : DataGrid) =
         match grid.SelectedItems with
@@ -224,22 +240,26 @@ module SongDataTableView =
             else DataGridLengthUnitType.Star
         DataGridLength(setting.Width, unit)
 
-    type private LayoutHook = {
+    type private GridHook = {
         Applying : bool ref
         Last : SongGridColumnSetting array option ref
         Listening : bool ref
         Notify : (SongGridColumnSetting array -> unit) ref
+        RowsListening : bool ref
+        IsSongEnabled : (uint64 -> bool) ref
     }
 
-    let private layoutHook (grid : DataGrid) =
+    let private gridHook (grid : DataGrid) =
         match grid.Tag with
-        | :? LayoutHook as hook -> hook
+        | :? GridHook as hook -> hook
         | _ ->
             let hook = {
                 Applying = ref false
                 Last = ref None
                 Listening = ref false
                 Notify = ref ignore
+                RowsListening = ref false
+                IsSongEnabled = ref (fun _ -> true)
             }
             grid.Tag <- hook
             hook
@@ -250,7 +270,7 @@ module SongDataTableView =
             let live = readLayout grid
             if sameLayout live layout then ()
             else
-                let hook = layoutHook grid
+                let hook = gridHook grid
                 hook.Applying.Value <- true
                 try
                     let byKey = layout |> Array.map (fun column -> column.Key, column) |> Map.ofArray
@@ -289,7 +309,7 @@ module SongDataTableView =
             fun () -> SongGridColumns.defaults)
 
     let private attachLayoutTracking (grid : DataGrid) (onLayoutChanged : SongGridColumnSetting array -> unit) =
-        let hook = layoutHook grid
+        let hook = gridHook grid
         hook.Notify.Value <- onLayoutChanged
         if not hook.Listening.Value then
             hook.Listening.Value <- true
@@ -310,9 +330,45 @@ module SongDataTableView =
                         publish ()
                     | _ -> ())
 
+    // Rows are recycled across songs, so each load restyles from the set.
+    let private attachRowState (grid : DataGrid) (isSongEnabled : uint64 -> bool) =
+        let hook = gridHook grid
+        hook.IsSongEnabled.Value <- isSongEnabled
+        if not hook.RowsListening.Value then
+            hook.RowsListening.Value <- true
+            grid.LoadingRow.Add(fun e ->
+                match e.Row.DataContext with
+                | :? Song as song -> applyRowState e.Row (hook.IsSongEnabled.Value song.Id)
+                | _ -> ())
+
+    let private enabledCell
+        (isSongEnabled : uint64 -> bool)
+        (onSongEnabledChanged : Song -> bool -> unit)
+        (song : Song)
+        =
+        CheckBox.create [
+            CheckBox.isChecked (isSongEnabled song.Id)
+            CheckBox.horizontalAlignment HorizontalAlignment.Center
+            CheckBox.verticalAlignment VerticalAlignment.Center
+            Button.onClick (fun e ->
+                match e.Source with
+                | :? CheckBox as box ->
+                    onSongEnabledChanged song (box.IsChecked = Nullable true)
+                    let enabled = isSongEnabled song.Id
+                    box.IsChecked <- Nullable enabled
+                    match box.FindAncestorOfType<DataGridRow>() with
+                    | null -> ()
+                    | row -> applyRowState row enabled
+                | _ -> ())
+        ]
+        // A recycled cell showing another song gets a fresh box instead of a stale IsChecked.
+        |> View.withKey (string song.Id)
+
     let songsDataTableView
         (rows : Song array)
         (onPlay : Song -> unit)
+        (isSongEnabled : uint64 -> bool)
+        (onSongEnabledChanged : Song -> bool -> unit)
         (getPlaylists : unit -> Playlist array)
         (onAddToPlaylist : Guid -> uint64 array -> unit)
         (onLayoutChanged : SongGridColumnSetting array -> unit)
@@ -338,14 +394,25 @@ module SongDataTableView =
             DataGrid.canUserSortColumns false
             DataGrid.useLogicalScrollable true
             DataGrid.background "DarkBlue"
-            DataGrid.styles [ (alternatingRowStyle :> IStyle) ]
+            DataGrid.styles [ (alternatingRowStyle :> IStyle); (disabledRowStyle :> IStyle) ]
             DataGrid.onDoubleTapped (fun e ->
-                match trySongFromDoubleTap e with
-                | Some song -> onPlay song
-                | None -> ()
+                if not (isInCheckBox e.Source) then
+                    match trySongFromDoubleTap e with
+                    | Some song -> onPlay song
+                    | None -> ()
             )
             DataGrid.items rows
             DataGrid.columns [
+                DataGridTemplateColumn.create [
+                    DataGridColumn.columnKey SongGridColumns.enabled
+                    DataGridColumn.header ""
+                    DataGridColumn.width (DataGridLength(44.0, DataGridLengthUnitType.Pixel))
+                    DataGridColumn.canUserSort false
+                    DataGridColumn.canUserResize false
+                    DataGridTemplateColumn.cellTemplate (
+                        DataTemplateView<Song>.create (enabledCell isSongEnabled onSongEnabledChanged)
+                    )
+                ]
                 column SongGridColumns.track "Track" 0.6 (fun song -> song.TrackNumber |> Option.map string |> Option.defaultValue "" |> fieldTemplate)
                 column SongGridColumns.title "Song Title" 3.0 (fun song -> fieldTemplate song.Title)
                 column SongGridColumns.artist "Artist" 2.2 (fun song -> fieldTemplate song.Artist)
@@ -358,5 +425,6 @@ module SongDataTableView =
             AvaloniaObject.init (fun grid ->
                 attachContextMenu grid getPlaylists onAddToPlaylist
                 attachLayoutTracking grid onLayoutChanged
+                attachRowState grid isSongEnabled
             )
         ]

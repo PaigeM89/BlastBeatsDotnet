@@ -9,6 +9,8 @@ module AppState =
     type State = {
         Settings : AsyncMemo<AppSettings>
         SourceOverride : Signal<string option option>
+        /// None until the user toggles a song; the loaded settings apply until then.
+        DisabledEdits : Signal<Set<uint64> option>
         Songs : AsyncMemo<Song array>
     }
 
@@ -24,6 +26,7 @@ module AppState =
             )
 
         let sourceOverride : Signal<string option option> = createSignal None
+        let disabledEdits : Signal<Set<uint64> option> = createSignal None
 
         let songs =
             createAsync (fun _ _ ->
@@ -34,7 +37,33 @@ module AppState =
                 | Some dir -> SongLoading.loadSongsFromDirectory dir
             )
 
-        { Settings = settings; SourceOverride = sourceOverride; Songs = songs }
+        {
+            Settings = settings
+            SourceOverride = sourceOverride
+            DisabledEdits = disabledEdits
+            Songs = songs
+        }
+
+    // Untracked so the grid's cell templates do not subscribe the render effect.
+    let disabledSongIds (state : State) =
+        untrack (fun () ->
+            match state.DisabledEdits.Value with
+            | Some ids -> ids
+            | None ->
+                match state.Settings.TryValue with
+                | Ready settings -> settings.DisabledSongIds
+                | _ -> Set.empty)
+
+    let isSongEnabled (state : State) (songId : uint64) =
+        not (Set.contains songId (disabledSongIds state))
+
+    /// Returns true when the set changed.
+    let setSongEnabled (state : State) (songId : uint64) (enabled : bool) =
+        let current = disabledSongIds state
+        let next = if enabled then Set.remove songId current else Set.add songId current
+        let changed = next <> current
+        if changed then state.DisabledEdits.Value <- Some next
+        changed
 
     let currentSettings (state : State) (columns : SongGridColumnSetting array) =
         let loaded =
@@ -45,7 +74,9 @@ module AppState =
             match state.SourceOverride.Value with
             | Some directory -> { loaded with SourceDirectory = directory }
             | None -> loaded
-        { withSource with SongGridColumns = columns }
+        { withSource with
+            SongGridColumns = columns
+            DisabledSongIds = disabledSongIds state }
 
     let save (state : State) (columns : SongGridColumnSetting array) =
         AppSettings.saveAppSettings (currentSettings state columns) |> ignore

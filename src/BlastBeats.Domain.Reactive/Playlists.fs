@@ -72,10 +72,14 @@ module Playlists =
         playlist.SongIds
         |> Array.choose (fun id -> Map.tryFind id byId)
 
-    let tryGetNextSong (songs : Song array) (song : Song) =
+    // Disabled songs stay in the queue but are passed over when advancing.
+    let tryGetNextSong (isEnabled : Song -> bool) (songs : Song array) (song : Song) =
         match songs |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
-        | Some i when i + 1 < songs.Length -> Some songs[i + 1]
-        | _ -> None
+        | None -> None
+        | Some start ->
+            seq { start + 1 .. songs.Length - 1 }
+            |> Seq.map (fun index -> songs[index])
+            |> Seq.tryFind isEnabled
 
     let tryGetPreviousSong (songs : Song array) (song : Song) =
         match songs |> Array.tryFindIndex (fun queued -> queued.Id = song.Id) with
