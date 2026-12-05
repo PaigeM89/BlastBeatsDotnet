@@ -49,12 +49,12 @@ module Runner =
             queueSettingsSave ()
         // Filter after typing pauses, so each keystroke does not rebuild the song grid.
         let searchTimer = DispatcherTimer(Interval = TimeSpan.FromMilliseconds 300.0)
-        let pendingSearch = ref ""
+        let mutable pendingSearch = ""
         searchTimer.Tick.Add(fun _ ->
             searchTimer.Stop()
-            searchQuery.Value <- pendingSearch.Value)
+            searchQuery.Value <- pendingSearch)
         let onSearchChanged text =
-            pendingSearch.Value <- if isNull text then "" else text
+            pendingSearch <- if isNull text then "" else text
             searchTimer.Stop()
             searchTimer.Start()
         onCleanup (fun () ->

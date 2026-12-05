@@ -116,7 +116,7 @@ module SongDataTableView =
     // Right-click selects the row under the pointer. When that row is already
     // part of a multi-selection, put the previous selection back.
     let private keepSelectionOnRightClick (grid : DataGrid) =
-        let restore : Song list option ref = ref None
+        let mutable restore : Song list option = None
         grid.AddHandler(
             InputElement.PointerPressedEvent,
             EventHandler<PointerPressedEventArgs>(fun _ e ->
@@ -125,21 +125,21 @@ module SongDataTableView =
                     | Some song ->
                         let selected = selectedSongs grid
                         let alreadySelected = selected |> List.exists (fun item -> item.Id = song.Id)
-                        restore.Value <- if alreadySelected then Some selected else None
+                        restore <- if alreadySelected then Some selected else None
                     | None ->
-                        restore.Value <- None
+                        restore <- None
             ),
             RoutingStrategies.Tunnel)
         grid.AddHandler(
             InputElement.PointerPressedEvent,
             EventHandler<PointerPressedEventArgs>(fun _ e ->
                 if isRightPress e then
-                    match restore.Value with
+                    match restore with
                     | Some songs when not (sameSelection songs (selectedSongs grid)) ->
-                        restore.Value <- None
+                        restore <- None
                         replaceSelection grid songs
                     | _ ->
-                        restore.Value <- None
+                        restore <- None
             ),
             RoutingStrategies.Bubble,
             true)
@@ -241,12 +241,12 @@ module SongDataTableView =
         DataGridLength(setting.Width, unit)
 
     type private GridHook = {
-        Applying : bool ref
-        Last : SongGridColumnSetting array option ref
-        Listening : bool ref
-        Notify : (SongGridColumnSetting array -> unit) ref
-        RowsListening : bool ref
-        IsSongEnabled : (uint64 -> bool) ref
+        mutable Applying : bool
+        mutable Last : SongGridColumnSetting array option
+        mutable Listening : bool
+        mutable Notify : SongGridColumnSetting array -> unit
+        mutable RowsListening : bool
+        mutable IsSongEnabled : uint64 -> bool
     }
 
     let private gridHook (grid : DataGrid) =
@@ -254,12 +254,12 @@ module SongDataTableView =
         | :? GridHook as hook -> hook
         | _ ->
             let hook = {
-                Applying = ref false
-                Last = ref None
-                Listening = ref false
-                Notify = ref ignore
-                RowsListening = ref false
-                IsSongEnabled = ref (fun _ -> true)
+                Applying = false
+                Last = None
+                Listening = false
+                Notify = ignore
+                RowsListening = false
+                IsSongEnabled = fun _ -> true
             }
             grid.Tag <- hook
             hook
@@ -271,7 +271,7 @@ module SongDataTableView =
             if sameLayout live layout then ()
             else
                 let hook = gridHook grid
-                hook.Applying.Value <- true
+                hook.Applying <- true
                 try
                     let byKey = layout |> Array.map (fun column -> column.Key, column) |> Map.ofArray
                     for column in grid.Columns do
@@ -291,9 +291,9 @@ module SongDataTableView =
                         | Some column when column.DisplayIndex <> setting.DisplayIndex ->
                             column.DisplayIndex <- setting.DisplayIndex
                         | _ -> ())
-                    hook.Last.Value <- Some (layout |> Array.sortBy (fun column -> column.DisplayIndex))
+                    hook.Last <- Some (layout |> Array.sortBy (fun column -> column.DisplayIndex))
                 finally
-                    hook.Applying.Value <- false
+                    hook.Applying <- false
 
     let private columnLayoutAttr (layout : SongGridColumnSetting array) =
         // A fresh array each view makes FuncUI reapply after the columns are patched.
@@ -310,21 +310,21 @@ module SongDataTableView =
 
     let private attachLayoutTracking (grid : DataGrid) (onLayoutChanged : SongGridColumnSetting array -> unit) =
         let hook = gridHook grid
-        hook.Notify.Value <- onLayoutChanged
-        if not hook.Listening.Value then
-            hook.Listening.Value <- true
+        hook.Notify <- onLayoutChanged
+        if not hook.Listening then
+            hook.Listening <- true
             let publish () =
-                if not hook.Applying.Value then
+                if not hook.Applying then
                     let layout = readLayout grid
                     if layout.Length > 0 then
-                        match hook.Last.Value with
+                        match hook.Last with
                         | Some previous when sameLayout previous layout -> ()
                         | _ ->
-                            hook.Last.Value <- Some layout
-                            hook.Notify.Value layout
+                            hook.Last <- Some layout
+                            hook.Notify layout
             grid.ColumnReordered.Add(fun _ -> publish ())
             DataGridColumn.WidthProperty.Changed.Add(fun change ->
-                if not hook.Applying.Value then
+                if not hook.Applying then
                     match change.Sender with
                     | :? DataGridColumn as column when grid.Columns.Contains column ->
                         publish ()
@@ -333,12 +333,12 @@ module SongDataTableView =
     // Rows are recycled across songs, so each load restyles from the set.
     let private attachRowState (grid : DataGrid) (isSongEnabled : uint64 -> bool) =
         let hook = gridHook grid
-        hook.IsSongEnabled.Value <- isSongEnabled
-        if not hook.RowsListening.Value then
-            hook.RowsListening.Value <- true
+        hook.IsSongEnabled <- isSongEnabled
+        if not hook.RowsListening then
+            hook.RowsListening <- true
             grid.LoadingRow.Add(fun e ->
                 match e.Row.DataContext with
-                | :? Song as song -> applyRowState e.Row (hook.IsSongEnabled.Value song.Id)
+                | :? Song as song -> applyRowState e.Row (hook.IsSongEnabled song.Id)
                 | _ -> ())
 
     let private enabledCell

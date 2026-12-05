@@ -8,6 +8,7 @@ open Avalonia.FuncUI.DSL
 open Avalonia.Input
 open Avalonia.Layout
 open Avalonia.Threading
+open Avalonia.VisualTree
 open BlastBeats.Domain.Reactive
 open BlastBeats.Domain.Reactive.Types
 
@@ -56,17 +57,19 @@ module PlaylistPanel =
     let private textOf (box : TextBox) =
         if isNull box.Text then "" else box.Text
 
-    let private editingRow playlist selected onCommit =
-        let boxRef : TextBox option ref = ref None
-        let focused = ref false
-        let committed = ref false
+    let private tryTextBox (source : obj) =
+        match source with
+        | :? Visual as visual -> Option.ofObj (visual.FindAncestorOfType<TextBox>(true))
+        | _ -> None
 
-        let commit () =
-            match boxRef.Value with
-            | Some box when not committed.Value ->
-                committed.Value <- true
+    let private editingRow playlist selected onCommit =
+        let mutable focused = false
+        let mutable committed = false
+
+        let commit (box : TextBox) =
+            if not committed then
+                committed <- true
                 onCommit playlist.Id (textOf box)
-            | _ -> ()
 
         Border.create [
             Border.minHeight 32.0
@@ -77,21 +80,22 @@ module PlaylistPanel =
                     TextBox.text playlist.Name
                     TextBox.acceptsReturn false
                     AvaloniaObject.init<TextBox> (fun box ->
-                        boxRef.Value <- Some box
                         box.AttachedToVisualTree.Add (fun _ ->
                             box.Focus() |> ignore
                             box.SelectAll()
                         )
                     )
-                    TextBox.onGotFocus (fun _ -> focused.Value <- true)
-                    TextBox.onLostFocus (fun _ ->
+                    TextBox.onGotFocus (fun _ -> focused <- true)
+                    TextBox.onLostFocus (fun e ->
                         // Let the click that moved focus run before the list rebuilds.
-                        if focused.Value then Dispatcher.UIThread.Post commit
+                        if focused then
+                            tryTextBox e.Source
+                            |> Option.iter (fun box -> Dispatcher.UIThread.Post(fun () -> commit box))
                     )
                     TextBox.onKeyDown (fun e ->
                         if e.Key = Key.Enter then
                             e.Handled <- true
-                            commit ()
+                            tryTextBox e.Source |> Option.iter commit
                     )
                 ]
             )
