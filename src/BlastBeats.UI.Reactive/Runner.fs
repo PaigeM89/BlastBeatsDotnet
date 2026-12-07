@@ -76,6 +76,14 @@ module Runner =
         let pinPlayingFromViewing () =
             playingPlaylistId.Value <- Some viewingPlaylistId.Peek
 
+        let tryGetFirstSong() =
+            match playingPlaylistId.Peek with
+            | None -> None
+            | Some playlistId ->
+                Playlists.tryGetFirstSong
+                    (fun candidate -> AppState.isSongEnabled appState candidate.Id)
+                    (rowsFor playlistId)
+
         let tryPrevious (song : Song) =
             match playingPlaylistId.Peek with
             | None -> None
@@ -154,12 +162,18 @@ module Runner =
                 pinPlayingFromViewing ()
                 playback.Value <- Playback.play song onEnded current
 
-        let onToggle () =
+        let onPlayPauseClick () =
             playback.Value <-
                 match playback.Peek with
                 | current when current.State = Playing -> Playback.pause current
                 | current ->
                     match current.Player, current.Song with
+                    | None, None ->
+                        // start from start of playlist
+                        pinPlayingFromViewing()
+                        match tryGetFirstSong() with
+                        | None -> current
+                        | Some song -> Playback.play song onEnded current
                     | None, Some song ->
                         pinPlayingFromViewing ()
                         Playback.play song onEnded current
@@ -235,7 +249,7 @@ module Runner =
         )
 
         createEffect (fun () ->
-            update shell.Player (SongPlayer.songPlayerView playback.Value onToggle previousSong nextSong)
+            update shell.Player (SongPlayer.songPlayerView playback.Value onPlayPauseClick previousSong nextSong)
         )
 
         createEffect (fun () ->

@@ -117,7 +117,7 @@ module SongPlayer =
 
     let private nextSongButton enabled onClick = smallButton enabled onClick nextSongIcon
 
-    let private pausePlayButton enabled (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
+    let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
         Border.create [
             Decorator.padding shadowRoom
             Visual.clipToBounds false
@@ -136,7 +136,6 @@ module SongPlayer =
                     Visual.clipToBounds false
                     Border.child (
                         Button.create [
-                            Button.isEnabled enabled
                             Button.background Brushes.Transparent
                             StyledElement.resources (playPauseResources ())
                             TemplatedControl.borderThickness (Thickness 0.0)
@@ -199,8 +198,8 @@ module SongPlayer =
                                 let enabled = playback.Song.IsSome
                                 previousSongButton enabled previousSong
                                 match playback.State with
-                                | Playing -> pausePlayButton enabled (pauseIcon ()) "Pause" onToggle
-                                | Paused -> pausePlayButton enabled (playIcon ()) "Play" onToggle
+                                | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
+                                | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
                                 nextSongButton enabled nextSong
                             ]
                         ]
