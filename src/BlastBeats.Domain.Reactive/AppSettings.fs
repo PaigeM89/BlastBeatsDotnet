@@ -27,9 +27,13 @@ module AppSettings =
         // Older settings files have no DisabledSongIds property, which deserializes to null.
         let disabled =
             if isNull (box settings.DisabledSongIds) then Set.empty else settings.DisabledSongIds
+        // Older settings files have no Playlists property, which deserializes to null.
+        let playlists =
+            if isNull settings.Playlists then [||] else settings.Playlists
         { settings with
             SongGridColumns = SongGridColumns.normalize settings.SongGridColumns
-            DisabledSongIds = disabled }
+            DisabledSongIds = disabled
+            Playlists = playlists }
 
     let private tryLoadAppSettings defaultPrefs =
         let settingsFilePath = settingsFilePath defaultPrefs

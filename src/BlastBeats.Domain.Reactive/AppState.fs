@@ -11,6 +11,8 @@ module AppState =
         SourceOverride : Signal<string option option>
         /// None until the user toggles a song; the loaded settings apply until then.
         DisabledEdits : Signal<Set<uint64> option>
+        /// None until the user changes a playlist; the loaded settings apply until then.
+        PlaylistEdits : Signal<Playlist array option>
         Songs : AsyncMemo<Song array>
     }
 
@@ -27,6 +29,7 @@ module AppState =
 
         let sourceOverride : Signal<string option option> = createSignal None
         let disabledEdits : Signal<Set<uint64> option> = createSignal None
+        let playlistEdits : Signal<Playlist array option> = createSignal None
 
         let songs =
             createAsync (fun _ _ ->
@@ -41,6 +44,7 @@ module AppState =
             Settings = settings
             SourceOverride = sourceOverride
             DisabledEdits = disabledEdits
+            PlaylistEdits = playlistEdits
             Songs = songs
         }
 
@@ -65,6 +69,20 @@ module AppState =
         if changed then state.DisabledEdits.Value <- Some next
         changed
 
+    let playlists (state : State) =
+        match state.PlaylistEdits.Value with
+        | Some edited -> edited
+        | None ->
+            match state.Settings.TryValue with
+            | Ready settings -> settings.Playlists
+            | _ -> [||]
+
+    let peekPlaylists (state : State) =
+        untrack (fun () -> playlists state)
+
+    let setPlaylists (state : State) (next : Playlist array) =
+        state.PlaylistEdits.Value <- Some next
+
     let currentSettings (state : State) (columns : SongGridColumnSetting array) =
         let loaded =
             match state.Settings.TryValue with
@@ -76,7 +94,8 @@ module AppState =
             | None -> loaded
         { withSource with
             SongGridColumns = columns
-            DisabledSongIds = disabledSongIds state }
+            DisabledSongIds = disabledSongIds state
+            Playlists = peekPlaylists state }
 
     let save (state : State) (columns : SongGridColumnSetting array) =
         AppSettings.saveAppSettings (currentSettings state columns) |> ignore

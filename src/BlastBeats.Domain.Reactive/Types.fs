@@ -87,22 +87,6 @@ module Types =
             |]
             |> Array.mapi (fun index column -> { column with DisplayIndex = index })
 
-    type AppSettings = {
-        LocalAppDataPath : string
-        SourceDirectory : string option
-        Volume: byte
-        SongGridColumns : SongGridColumnSetting array
-        /// Song ids excluded from auto-play.
-        DisabledSongIds : Set<uint64>
-    } with
-        static member Default() = {
-            LocalAppDataPath = getLocalAppDataPath()
-            SourceDirectory = None
-            Volume = byte 100
-            SongGridColumns = SongGridColumns.defaults
-            DisabledSongIds = Set.empty
-        }
-
     type SongLoadError =
     | EmptySong of songPath : string
     | CorruptFile of songPath : string
@@ -164,3 +148,22 @@ module Types =
             { Playlist.Empty() with
                 SongIds = songs |> Array.map (fun s -> s.Id)
             }
+
+    type AppSettings = {
+        LocalAppDataPath : string
+        SourceDirectory : string option
+        Volume: byte
+        SongGridColumns : SongGridColumnSetting array
+        /// Song ids excluded from auto-play.
+        DisabledSongIds : Set<uint64>
+        /// User-created playlists. The "All Songs" playlist is derived from the library and not stored.
+        Playlists : Playlist array
+    } with
+        static member Default() = {
+            LocalAppDataPath = getLocalAppDataPath()
+            SourceDirectory = None
+            Volume = byte 100
+            SongGridColumns = SongGridColumns.defaults
+            DisabledSongIds = Set.empty
+            Playlists = [||]
+        }

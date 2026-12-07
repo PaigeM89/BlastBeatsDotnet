@@ -29,7 +29,6 @@ module Runner =
         let appState = AppState.create ()
         let playback = createSignal <| Playback.Default()
         let masterPlaylist = createSignal (Playlists.createMasterPlaylist [||])
-        let playlists = createSignal Array.empty<Playlist>
         let searchQuery = createSignal ""
         let viewingPlaylistId = createSignal masterPlaylist.Peek.Id
         let playingPlaylistId = createSignal (None : Guid option)
@@ -69,7 +68,7 @@ module Runner =
             if isNull songs then [||] else songs
 
         let rowsFor playlistId =
-            match Playlists.tryFind playlistId masterPlaylist.Peek playlists.Peek with
+            match Playlists.tryFind playlistId masterPlaylist.Peek (AppState.peekPlaylists appState) with
             | None -> [||]
             | Some playlist -> Playlists.songsInOrder playlist (librarySongs ())
 
@@ -184,7 +183,8 @@ module Runner =
 
         let onCreatePlaylist () =
             let playlist = Playlists.createNew ()
-            playlists.Value <- Playlists.add playlist playlists.Peek
+            AppState.setPlaylists appState (Playlists.add playlist (AppState.peekPlaylists appState))
+            queueSettingsSave ()
             viewingPlaylistId.Value <- playlist.Id
             editingPlaylistId.Value <- Some playlist.Id
 
@@ -192,15 +192,17 @@ module Runner =
             editingPlaylistId.Value <- Some playlistId
 
         let onCommitRename playlistId name =
-            playlists.Value <- Playlists.rename playlistId name playlists.Peek
+            AppState.setPlaylists appState (Playlists.rename playlistId name (AppState.peekPlaylists appState))
+            queueSettingsSave ()
             if editingPlaylistId.Peek = Some playlistId then
                 editingPlaylistId.Value <- None
 
         let getPlaylists () =
-            playlists.Peek
+            AppState.peekPlaylists appState
 
         let onAddToPlaylist playlistId songIds =
-            playlists.Value <- Playlists.addSongs playlistId songIds playlists.Peek
+            AppState.setPlaylists appState (Playlists.addSongs playlistId songIds (AppState.peekPlaylists appState))
+            queueSettingsSave ()
 
         let displayedSettings () =
             let loaded =
@@ -261,7 +263,7 @@ module Runner =
                 shell.Playlists
                 (PlaylistPanel.view
                     masterPlaylist.Value
-                    playlists.Value
+                    (AppState.playlists appState)
                     viewingPlaylistId.Value
                     editingPlaylistId.Value
                     onSelectPlaylist
@@ -283,7 +285,7 @@ module Runner =
             let reading = appState.Songs.TryValue
             let viewingId = viewingPlaylistId.Value
             let master = masterPlaylist.Value
-            let userPlaylists = playlists.Value
+            let userPlaylists = AppState.playlists appState
             let query = searchQuery.Value
             let rows =
                 match reading with
