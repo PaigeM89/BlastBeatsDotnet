@@ -153,7 +153,52 @@ module SongPlayer =
             )
         ]
 
-    let songPlayerView (playback : Playback) (onToggle : unit -> unit) previousSong nextSong =
+    let private volumeControl (volume : byte) (onVolumeChanged : float -> unit) =
+        StackPanel.create [
+            StackPanel.orientation Orientation.Horizontal
+            StackPanel.verticalAlignment VerticalAlignment.Center
+            StackPanel.spacing 8.0
+            StackPanel.margin (Thickness(12.0, 0.0, 0.0, 0.0))
+            StackPanel.children [
+                Icon.create [
+                    Icon.value (if volume = 0uy then "fa7-solid fa7-volume-xmark" else "fa7-solid fa7-volume-high")
+                    Icon.fontSize 14.0
+                    Icon.foreground Brushes.Black
+                    Icon.verticalAlignment VerticalAlignment.Center
+                ]
+                Slider.create [
+                    Slider.minimum 0.0
+                    Slider.maximum 100.0
+                    Slider.value (float volume)
+                    Slider.width 120.0
+                    Slider.verticalAlignment VerticalAlignment.Center
+                    Control.tip $"Volume %d{volume}%%"
+                    Slider.onValueChanged onVolumeChanged
+                ]
+            ]
+        ]
+
+    let private controls (playback : Playback) (onPlayPauseClick : unit -> unit) previousSong nextSong (volume : byte) (onVolumeChanged : float -> unit) =
+        StackPanel.create [
+            StackPanel.orientation Orientation.Vertical
+            StackPanel.children [
+                StackPanel.create [
+                    StackPanel.orientation Orientation.Horizontal
+                    Visual.clipToBounds false
+                    StackPanel.children [
+                        let enabled = playback.Song.IsSome
+                        previousSongButton enabled previousSong
+                        match playback.State with
+                        | Playing -> pausePlayButton (pauseIcon ()) "Pause" onPlayPauseClick
+                        | Paused -> pausePlayButton (playIcon ()) "Play" onPlayPauseClick
+                        nextSongButton enabled nextSong
+                    ]
+                ]
+                volumeControl volume onVolumeChanged
+            ]
+        ]
+
+    let songPlayerView (playback : Playback) (onPlayPauseClick : unit -> unit) previousSong nextSong (volume : byte) (onVolumeChanged : float -> unit) =
         Border.create [
             Border.background "LightGray"
             Border.horizontalAlignment HorizontalAlignment.Stretch
@@ -191,20 +236,8 @@ module SongPlayer =
                                     ]
                             )
                         ]
-                        StackPanel.create [
-                            StackPanel.orientation Orientation.Horizontal
-                            Visual.clipToBounds false
-                            StackPanel.children [
-                                let enabled = playback.Song.IsSome
-                                previousSongButton enabled previousSong
-                                match playback.State with
-                                | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
-                                | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
-                                nextSongButton enabled nextSong
-                            ]
-                        ]
+                        controls playback onPlayPauseClick previousSong nextSong volume onVolumeChanged
                     ]
-
                 ]
             )
         ]

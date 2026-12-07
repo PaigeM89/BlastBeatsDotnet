@@ -108,13 +108,16 @@ module Runner =
                 | Playing, Some song ->
                     match tryNext song with
                     | Some next ->
-                        playback.Value <- Playback.play next onEnded playback.Peek
+                        playback.Value <- play next playback.Peek
                     | None ->
                         playback.Value <- Playback.complete playback.Peek
                 | _ -> ()
 
             if Dispatcher.UIThread.CheckAccess() then advance ()
             else Dispatcher.UIThread.Post advance
+
+        and play song current =
+            Playback.play song (AppState.peekVolume appState) onEnded current
 
         let nextSong () =
             let advance () =
@@ -123,7 +126,7 @@ module Runner =
                 | Some song ->
                     match tryNext song with
                     | Some next ->
-                        playback.Value <- Playback.play next onEnded current
+                        playback.Value <- play next current
                     | None ->
                         playback.Value <- Playback.complete current
                 | _ -> ()
@@ -139,7 +142,7 @@ module Runner =
                 | Some song ->
                     match tryPrevious song with
                     | Some next ->
-                        playback.Value <- Playback.play next onEnded current
+                        playback.Value <- play next current
                     | None ->
                         playback.Value <- Playback.complete current
 
@@ -156,10 +159,10 @@ module Runner =
             let current = playback.Peek
             match current.Song, current.Player with
             | Some playing, Some _ when playing.Id = song.Id ->
-                playback.Value <- Playback.play song onEnded current
+                playback.Value <- play song current
             | _ ->
                 pinPlayingFromViewing ()
-                playback.Value <- Playback.play song onEnded current
+                playback.Value <- play song current
 
         let onPlayPauseClick () =
             playback.Value <-
@@ -172,11 +175,17 @@ module Runner =
                         pinPlayingFromViewing()
                         match tryGetFirstSong() with
                         | None -> current
-                        | Some song -> Playback.play song onEnded current
+                        | Some song -> play song current
                     | None, Some song ->
                         pinPlayingFromViewing ()
-                        Playback.play song onEnded current
+                        play song current
                     | _ -> Playback.resume current
+
+        let onVolumeChanged (value : float) =
+            let volume = byte (Math.Clamp(Math.Round value, 0.0, 100.0))
+            if AppState.setVolume appState volume then
+                Playback.setVolume volume playback.Peek
+                queueSettingsSave ()
 
         let onSelectPlaylist playlistId =
             viewingPlaylistId.Value <- playlistId
@@ -251,7 +260,7 @@ module Runner =
         )
 
         createEffect (fun () ->
-            update shell.Player (SongPlayer.songPlayerView playback.Value onPlayPauseClick previousSong nextSong)
+            update shell.Player (SongPlayer.songPlayerView playback.Value onPlayPauseClick previousSong nextSong (AppState.volume appState) onVolumeChanged)
         )
 
         createEffect (fun () ->

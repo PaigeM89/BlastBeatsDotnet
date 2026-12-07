@@ -9,21 +9,23 @@ open BlastBeats.Domain.Reactive.Types
 module AppSettings = 
     let private settingsFilePath appSettings = Path.Combine(appSettings.LocalAppDataPath, APP_SETTINGS_FILENAME)
 
-    // Older settings files have no SongGridColumns property. Fill it before
-    // deserialize so the record constructor still succeeds.
-    let private ensureSongGridColumns (jsonString : string) =
+    let private ensureProperty (obj : JsonObject) (name : string) (fallback : unit -> JsonNode) =
+        match obj[name] with
+        | null -> obj[name] <- fallback ()
+        | node when node.GetValueKind() = JsonValueKind.Null -> obj[name] <- fallback ()
+        | _ -> ()
+
+    // Older settings files lack some properties. Fill them before deserialize so the
+    // record constructor still succeeds and a missing Volume does not load as 0 (muted).
+    let private ensureDefaults (jsonString : string) =
         let root = JsonNode.Parse jsonString
         let obj = root.AsObject()
-        match obj["SongGridColumns"] with
-        | null ->
-            obj["SongGridColumns"] <- JsonSerializer.SerializeToNode SongGridColumns.defaults
-        | node when node.GetValueKind() = JsonValueKind.Null ->
-            obj["SongGridColumns"] <- JsonSerializer.SerializeToNode SongGridColumns.defaults
-        | _ -> ()
+        ensureProperty obj "SongGridColumns" (fun () -> JsonSerializer.SerializeToNode SongGridColumns.defaults)
+        ensureProperty obj "Volume" (fun () -> JsonValue.Create (AppSettings.Default().Volume) :> JsonNode)
         obj.ToJsonString()
 
     let private readSettings jsonString =
-        let settings = JsonSerializer.Deserialize<AppSettings>(ensureSongGridColumns jsonString)
+        let settings = JsonSerializer.Deserialize<AppSettings>(ensureDefaults jsonString)
         // Older settings files have no DisabledSongIds property, which deserializes to null.
         let disabled =
             if isNull (box settings.DisabledSongIds) then Set.empty else settings.DisabledSongIds
@@ -31,6 +33,7 @@ module AppSettings =
         let playlists =
             if isNull settings.Playlists then [||] else settings.Playlists
         { settings with
+            Volume = min 100uy settings.Volume
             SongGridColumns = SongGridColumns.normalize settings.SongGridColumns
             DisabledSongIds = disabled
             Playlists = playlists }

@@ -13,6 +13,8 @@ module AppState =
         DisabledEdits : Signal<Set<uint64> option>
         /// None until the user changes a playlist; the loaded settings apply until then.
         PlaylistEdits : Signal<Playlist array option>
+        /// None until the user moves the volume slider; the loaded settings apply until then.
+        VolumeEdits : Signal<byte option>
         Songs : AsyncMemo<Song array>
     }
 
@@ -30,6 +32,7 @@ module AppState =
         let sourceOverride : Signal<string option option> = createSignal None
         let disabledEdits : Signal<Set<uint64> option> = createSignal None
         let playlistEdits : Signal<Playlist array option> = createSignal None
+        let volumeEdits : Signal<byte option> = createSignal None
 
         let songs =
             createAsync (fun _ _ ->
@@ -45,6 +48,7 @@ module AppState =
             SourceOverride = sourceOverride
             DisabledEdits = disabledEdits
             PlaylistEdits = playlistEdits
+            VolumeEdits = volumeEdits
             Songs = songs
         }
 
@@ -83,6 +87,23 @@ module AppState =
     let setPlaylists (state : State) (next : Playlist array) =
         state.PlaylistEdits.Value <- Some next
 
+    let volume (state : State) =
+        match state.VolumeEdits.Value with
+        | Some edited -> edited
+        | None ->
+            match state.Settings.TryValue with
+            | Ready settings -> settings.Volume
+            | _ -> AppSettings.Default().Volume
+
+    let peekVolume (state : State) =
+        untrack (fun () -> volume state)
+
+    /// Returns true when the volume changed.
+    let setVolume (state : State) (next : byte) =
+        let changed = next <> peekVolume state
+        if changed then state.VolumeEdits.Value <- Some next
+        changed
+
     let currentSettings (state : State) (columns : SongGridColumnSetting array) =
         let loaded =
             match state.Settings.TryValue with
@@ -95,7 +116,8 @@ module AppState =
         { withSource with
             SongGridColumns = columns
             DisabledSongIds = disabledSongIds state
-            Playlists = peekPlaylists state }
+            Playlists = peekPlaylists state
+            Volume = peekVolume state }
 
     let save (state : State) (columns : SongGridColumnSetting array) =
         AppSettings.saveAppSettings (currentSettings state columns) |> ignore

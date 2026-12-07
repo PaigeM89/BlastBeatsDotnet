@@ -84,7 +84,9 @@ module Playback =
         | None -> ()
         | Some source -> source.Dispose()
 
-    let private start (song: Song) (onEnded: unit -> unit) =
+    let private toScalar (volume : byte) = float32 volume / 100.0f
+
+    let private start (song: Song) (volume: byte) (onEnded: unit -> unit) =
         try
             let source, reader = openSong song.Path
             let outputDevice = (new WasapiPlayerBuilder()).Build()
@@ -92,6 +94,8 @@ module Playback =
             let started = Playback.Start outputDevice source ended song
             try
                 outputDevice.Init reader
+                // Session volume is only guaranteed to exist after Init.
+                outputDevice.Volume <- toScalar volume
                 outputDevice.Play()
                 started
             with
@@ -108,12 +112,19 @@ module Playback =
 
     // A second request for the song already loaded leaves pause and position alone.
     // The same song with no device starts again, so Play works after the queue stops.
-    let play (song: Song) (onEnded: unit -> unit) (playback: Playback) =
+    let play (song: Song) (volume: byte) (onEnded: unit -> unit) (playback: Playback) =
         match playback.Song, playback.Player with
         | Some current, Some _ when current.Id = song.Id -> playback
         | _ ->
             stopDevice playback
-            start song onEnded
+            start song volume onEnded
+
+    let setVolume (volume: byte) (playback: Playback) =
+        match playback.Player with
+        | None -> ()
+        | Some player ->
+            try player.Volume <- toScalar volume
+            with ex -> printfn "Error setting volume: %s" ex.Message
 
     let pause (playback: Playback) =
         match playback.Player with
