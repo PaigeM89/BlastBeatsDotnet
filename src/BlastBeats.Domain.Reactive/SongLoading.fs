@@ -118,7 +118,6 @@ module SongLoading =
         )
         |> Array.sortBy fst
         |> Array.collect snd
-        |> Array.mapi (fun index song -> { song with RawLoadOrderIndex = index; CurrentGridOrderIndex = index } )
 
     let loadSongsFromDirectory (rootDir : string) : Task<Song array> =
         Task.Run (fun () ->
