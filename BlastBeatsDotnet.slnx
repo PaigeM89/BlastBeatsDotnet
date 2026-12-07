@@ -1,8 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/BlastBeats.Domain.Reactive/BlastBeats.Domain.Reactive.fsproj" />
-    <Project Path="src/BlastBeats.Domain/BlastBeats.Domain.fsproj" />
     <Project Path="src/BlastBeats.UI.Reactive/BlastBeats.UI.Reactive.fsproj" />
-    <Project Path="src/BlastBeats.UI/BlastBeats.UI.fsproj" />
   </Folder>
 </Solution>

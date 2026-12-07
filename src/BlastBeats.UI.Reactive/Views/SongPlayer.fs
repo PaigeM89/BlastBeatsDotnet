@@ -18,6 +18,7 @@ open BlastBeats.UI.Reactive.Components
 open Optris.Icons.Avalonia
 
 module SongPlayer =
+    open Avalonia.FuncUI.Types
 
     let private playIcon () =
         Icon.create [
@@ -30,6 +31,13 @@ module SongPlayer =
         Icon.create [
             Icon.value "fa7-solid fa7-pause"
             Icon.fontSize 20.0
+            Icon.foreground Brushes.Black
+        ]
+
+    let previousSongIcon =
+        Icon.create [
+            Icon.value "fa7-solid fa7-backward"
+            Icon.fontSize 10.0
             Icon.foreground Brushes.Black
         ]
 
@@ -68,7 +76,7 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let private nextSongButton onClick =
+    let private smallButton onClick (icon : IView<Icon>) =
         let buttonSize = buttonSize / 2.0
         Border.create [
             Decorator.padding (shadowRoom / 2.0)
@@ -96,13 +104,51 @@ module SongPlayer =
                             Layoutable.verticalAlignment VerticalAlignment.Stretch
                             ContentControl.horizontalContentAlignment HorizontalAlignment.Center
                             ContentControl.verticalContentAlignment VerticalAlignment.Center
-                            Button.content nextSongIcon
+                            Button.content icon
                             Button.onClick (fun _ -> onClick ())
                         ]
                     )
                 ]
             )
         ]
+
+    let private previousSongButton onPreviousClick = smallButton onPreviousClick previousSongIcon
+
+    let private nextSongButton onClick = smallButton onClick nextSongIcon
+        // let buttonSize = buttonSize / 2.0
+        // Border.create [
+        //     Decorator.padding (shadowRoom / 2.0)
+        //     Visual.clipToBounds false
+        //     Border.background Brushes.Transparent
+        //     Border.styles [ (playPauseHoverStyle() :> IStyle) ]
+        //     Border.child (
+        //         Border.create [
+        //             Border.classes [ "play-pause-face" ]
+        //             Border.width buttonSize
+        //             Border.height buttonSize
+        //             Border.cornerRadius (CornerRadius(buttonSize / 2.0))
+        //             Border.background Brushes.DarkGray
+        //             Border.boxShadow (playPauseShadow())
+        //             Border.horizontalAlignment HorizontalAlignment.Center
+        //             Border.verticalAlignment VerticalAlignment.Center
+        //             Visual.clipToBounds false
+        //             Border.child (
+        //                 Button.create [
+        //                     Button.background Brushes.Transparent
+        //                     StyledElement.resources (playPauseResources ())
+        //                     TemplatedControl.borderThickness (Thickness 0.0)
+        //                     TemplatedControl.padding 0.0
+        //                     Layoutable.horizontalAlignment HorizontalAlignment.Stretch
+        //                     Layoutable.verticalAlignment VerticalAlignment.Stretch
+        //                     ContentControl.horizontalContentAlignment HorizontalAlignment.Center
+        //                     ContentControl.verticalContentAlignment VerticalAlignment.Center
+        //                     Button.content nextSongIcon
+        //                     Button.onClick (fun _ -> onClick ())
+        //                 ]
+        //             )
+        //         ]
+        //     )
+        // ]
 
     let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
         Border.create [
@@ -140,7 +186,7 @@ module SongPlayer =
             )
         ]
 
-    let songPlayerView (playback : Playback) (onToggle : unit -> unit) nextSong =
+    let songPlayerView (playback : Playback) (onToggle : unit -> unit) previousSong nextSong =
         Border.create [
             Border.background "LightGray"
             Border.horizontalAlignment HorizontalAlignment.Stretch
@@ -182,12 +228,12 @@ module SongPlayer =
                             StackPanel.orientation Orientation.Horizontal
                             Visual.clipToBounds false
                             StackPanel.children [
+                                if playback.Song.IsSome then previousSongButton previousSong
                                 if playback.Song.IsSome then
                                     match playback.State with
                                     | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
                                     | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
-                                if playback.Song.IsSome then
-                                    nextSongButton nextSong
+                                if playback.Song.IsSome then nextSongButton nextSong
                             ]
                         ]
                     ]

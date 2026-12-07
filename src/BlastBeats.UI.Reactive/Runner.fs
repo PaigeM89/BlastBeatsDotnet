@@ -76,6 +76,15 @@ module Runner =
         let pinPlayingFromViewing () =
             playingPlaylistId.Value <- Some viewingPlaylistId.Peek
 
+        let tryPrevious (song : Song) =
+            match playingPlaylistId.Peek with
+            | None -> None
+            | Some playlistId ->
+                Playlists.tryGetPreviousSong
+                    (fun candidate -> AppState.isSongEnabled appState candidate.Id)
+                    (rowsFor playlistId)
+                    song
+
         let tryNext (song : Song) =
             match playingPlaylistId.Peek with
             | None -> None
@@ -114,6 +123,21 @@ module Runner =
 
             if Dispatcher.UIThread.CheckAccess() then advance ()
             else Dispatcher.UIThread.Post advance
+
+        let previousSong() =
+            let backtrack() =
+                let current = playback.Peek
+                match current.Song with
+                | None -> ()
+                | Some song ->
+                    match tryPrevious song with
+                    | Some next ->
+                        playback.Value <- Playback.play next onEnded current
+                    | None ->
+                        playback.Value <- Playback.complete current
+
+            if Dispatcher.UIThread.CheckAccess() then backtrack ()
+            else Dispatcher.UIThread.Post backtrack
 
         let isSongEnabled songId = AppState.isSongEnabled appState songId
 
@@ -211,7 +235,7 @@ module Runner =
         )
 
         createEffect (fun () ->
-            update shell.Player (SongPlayer.songPlayerView playback.Value onToggle nextSong)
+            update shell.Player (SongPlayer.songPlayerView playback.Value onToggle previousSong nextSong)
         )
 
         createEffect (fun () ->
