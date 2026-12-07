@@ -76,7 +76,7 @@ module SongPlayer =
             TextBlock.text str
         ]
 
-    let private smallButton onClick (icon : IView<Icon>) =
+    let private smallButton enabled onClick (icon : IView<Icon>) =
         let buttonSize = buttonSize / 2.0
         Border.create [
             Decorator.padding (shadowRoom / 2.0)
@@ -96,6 +96,7 @@ module SongPlayer =
                     Visual.clipToBounds false
                     Border.child (
                         Button.create [
+                            Button.isEnabled enabled
                             Button.background Brushes.Transparent
                             StyledElement.resources (playPauseResources ())
                             TemplatedControl.borderThickness (Thickness 0.0)
@@ -112,45 +113,11 @@ module SongPlayer =
             )
         ]
 
-    let private previousSongButton onPreviousClick = smallButton onPreviousClick previousSongIcon
+    let private previousSongButton enabled onPreviousClick = smallButton enabled onPreviousClick previousSongIcon
 
-    let private nextSongButton onClick = smallButton onClick nextSongIcon
-        // let buttonSize = buttonSize / 2.0
-        // Border.create [
-        //     Decorator.padding (shadowRoom / 2.0)
-        //     Visual.clipToBounds false
-        //     Border.background Brushes.Transparent
-        //     Border.styles [ (playPauseHoverStyle() :> IStyle) ]
-        //     Border.child (
-        //         Border.create [
-        //             Border.classes [ "play-pause-face" ]
-        //             Border.width buttonSize
-        //             Border.height buttonSize
-        //             Border.cornerRadius (CornerRadius(buttonSize / 2.0))
-        //             Border.background Brushes.DarkGray
-        //             Border.boxShadow (playPauseShadow())
-        //             Border.horizontalAlignment HorizontalAlignment.Center
-        //             Border.verticalAlignment VerticalAlignment.Center
-        //             Visual.clipToBounds false
-        //             Border.child (
-        //                 Button.create [
-        //                     Button.background Brushes.Transparent
-        //                     StyledElement.resources (playPauseResources ())
-        //                     TemplatedControl.borderThickness (Thickness 0.0)
-        //                     TemplatedControl.padding 0.0
-        //                     Layoutable.horizontalAlignment HorizontalAlignment.Stretch
-        //                     Layoutable.verticalAlignment VerticalAlignment.Stretch
-        //                     ContentControl.horizontalContentAlignment HorizontalAlignment.Center
-        //                     ContentControl.verticalContentAlignment VerticalAlignment.Center
-        //                     Button.content nextSongIcon
-        //                     Button.onClick (fun _ -> onClick ())
-        //                 ]
-        //             )
-        //         ]
-        //     )
-        // ]
+    let private nextSongButton enabled onClick = smallButton enabled onClick nextSongIcon
 
-    let private pausePlayButton (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
+    let private pausePlayButton enabled (icon : Types.IView) (tip : string) (onToggle : unit -> unit) =
         Border.create [
             Decorator.padding shadowRoom
             Visual.clipToBounds false
@@ -169,6 +136,7 @@ module SongPlayer =
                     Visual.clipToBounds false
                     Border.child (
                         Button.create [
+                            Button.isEnabled enabled
                             Button.background Brushes.Transparent
                             StyledElement.resources (playPauseResources ())
                             TemplatedControl.borderThickness (Thickness 0.0)
@@ -228,12 +196,12 @@ module SongPlayer =
                             StackPanel.orientation Orientation.Horizontal
                             Visual.clipToBounds false
                             StackPanel.children [
-                                if playback.Song.IsSome then previousSongButton previousSong
-                                if playback.Song.IsSome then
-                                    match playback.State with
-                                    | Playing -> pausePlayButton (pauseIcon ()) "Pause" onToggle
-                                    | Paused -> pausePlayButton (playIcon ()) "Play" onToggle
-                                if playback.Song.IsSome then nextSongButton nextSong
+                                let enabled = playback.Song.IsSome
+                                previousSongButton enabled previousSong
+                                match playback.State with
+                                | Playing -> pausePlayButton enabled (pauseIcon ()) "Pause" onToggle
+                                | Paused -> pausePlayButton enabled (playIcon ()) "Play" onToggle
+                                nextSongButton enabled nextSong
                             ]
                         ]
                     ]
