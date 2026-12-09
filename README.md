@@ -1,6 +1,9 @@
 # Todo:
 
-
+* Custom Sorting on playlists
+* Smart Playlists
+* Song Editing
+* Loading progress
 
 https://github.com/fsprojects/Avalonia.FuncUI
 

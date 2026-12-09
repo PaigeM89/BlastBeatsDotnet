@@ -125,18 +125,29 @@ module Types =
         then song.Duration.ToString @"hh\:mm\:ss"
         else song.Duration.ToString @"mm\:ss"
 
-    type SongPlayingState = 
-    | Playing
-    | Paused
+    type SortDirection =
+    | Ascending
+    | Descending
+
+    type SortValue = 
+    | TrackNumber of SortDirection
+    | Title of SortDirection
+    | Artist of SortDirection
+    | Album of SortDirection
+    | Duration of SortDirection
+    | Genre of SortDirection
+    | Year of SortDirection
 
     type Playlist = {
         Id : Guid
         Name : string
+        Sorting : SortValue array
         SongIds : uint64 array
     } with
         static member Empty() = {
             Id = Guid.NewGuid()
             Name = ""
+            Sorting = [||]
             SongIds = [||]
         }
 
@@ -144,6 +155,10 @@ module Types =
             { Playlist.Empty() with
                 SongIds = songs |> Array.map (fun s -> s.Id)
             }
+
+    type SongPlayingState = 
+    | Playing
+    | Paused
 
     type AppSettings = {
         LocalAppDataPath : string

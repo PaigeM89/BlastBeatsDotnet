@@ -36,7 +36,7 @@ module PlaylistPanel =
             Border.onTapped (fun _ -> onSelect playlist.Id)
         ]
 
-    let private userRow playlist selected onSelect onStartRename =
+    let private userRow playlist selected onSelect onStartRename beginPlaylistEdit =
         Border.create [
             Border.minHeight 32.0
             Border.background (rowBackground selected)
@@ -48,6 +48,10 @@ module PlaylistPanel =
                         MenuItem.create [
                             MenuItem.header "Change playlist name"
                             MenuItem.onClick (fun _ -> onStartRename playlist.Id)
+                        ]
+                        MenuItem.create [
+                            MenuItem.header "Edit Playlist"
+                            MenuItem.onClick (fun _ -> beginPlaylistEdit playlist.Id)
                         ]
                     ]
                 ]
@@ -123,7 +127,8 @@ module PlaylistPanel =
         (editingPlaylistId : Guid option)
         (onSelect : Guid -> unit)
         (onStartRename : Guid -> unit)
-        (onCommit : Guid -> string -> unit)
+        (onCommitNameChange : Guid -> string -> unit)
+        (beginPlaylistEdit : Guid -> unit)
         (onCreate : unit -> unit) =
             DockPanel.create [
                 DockPanel.background "DarkGray"
@@ -154,9 +159,9 @@ module PlaylistPanel =
                                     for playlist in playlists do
                                         let selected = selectedPlaylistId = playlist.Id
                                         if editingPlaylistId = Some playlist.Id then
-                                            yield editingRow playlist selected onCommit
+                                            yield editingRow playlist selected onCommitNameChange
                                         else
-                                            yield userRow playlist selected onSelect onStartRename
+                                            yield userRow playlist selected onSelect onStartRename beginPlaylistEdit
                                 ]
                             ]
                         )

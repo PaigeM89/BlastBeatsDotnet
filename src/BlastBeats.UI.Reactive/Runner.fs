@@ -32,8 +32,11 @@ module Runner =
         let searchQuery = createSignal ""
         let viewingPlaylistId = createSignal masterPlaylist.Peek.Id
         let playingPlaylistId = createSignal (None : Guid option)
+        let editingPlaylistNameId = createSignal (None : Guid option)
         let editingPlaylistId = createSignal (None : Guid option)
         let settingsOpen = createSignal false
+        // Plain mutable so typing in the edit modal does not re-render it.
+        let mutable playlistNameDraft = ""
         let mutable columnLayout = SongGridColumns.defaults
         let mutable layoutSeeded = false
         let mutable layoutFromUser = false
@@ -195,16 +198,40 @@ module Runner =
             AppState.setPlaylists appState (Playlists.add playlist (AppState.peekPlaylists appState))
             queueSettingsSave ()
             viewingPlaylistId.Value <- playlist.Id
-            editingPlaylistId.Value <- Some playlist.Id
+            editingPlaylistNameId.Value <- Some playlist.Id
 
         let onStartRename playlistId =
-            editingPlaylistId.Value <- Some playlistId
+            editingPlaylistNameId.Value <- Some playlistId
 
         let onCommitRename playlistId name =
             AppState.setPlaylists appState (Playlists.rename playlistId name (AppState.peekPlaylists appState))
             queueSettingsSave ()
-            if editingPlaylistId.Peek = Some playlistId then
-                editingPlaylistId.Value <- None
+            if editingPlaylistNameId.Peek = Some playlistId then
+                editingPlaylistNameId.Value <- None
+
+        let tryFindUserPlaylist playlistId =
+            AppState.peekPlaylists appState |> Array.tryFind (fun playlist -> playlist.Id = playlistId)
+
+        let onBeginPlaylistEdit playlistId =
+            match tryFindUserPlaylist playlistId with
+            | Some playlist ->
+                playlistNameDraft <- playlist.Name
+                editingPlaylistId.Value <- Some playlistId
+            | None -> ()
+
+        let onCommitPlaylistChanges playlist =
+            AppState.setPlaylists appState <| Playlists.replace playlist (AppState.peekPlaylists appState)
+            queueSettingsSave ()
+            if editingPlaylistId.Peek = Some playlist.Id
+            then editingPlaylistId.Value <- None
+
+        let onSavePlaylistEdit () =
+            editingPlaylistId.Peek
+            |> Option.bind tryFindUserPlaylist
+            |> Option.iter (fun playlist -> onCommitPlaylistChanges { playlist with Name = playlistNameDraft })
+
+        let onCancelPlaylistEdit () =
+            editingPlaylistId.Value <- None
 
         let getPlaylists () =
             AppState.peekPlaylists appState
@@ -274,10 +301,11 @@ module Runner =
                     masterPlaylist.Value
                     (AppState.playlists appState)
                     viewingPlaylistId.Value
-                    editingPlaylistId.Value
+                    editingPlaylistNameId.Value
                     onSelectPlaylist
                     onStartRename
                     onCommitRename
+                    onBeginPlaylistEdit
                     onCreatePlaylist)
         )
 
@@ -311,8 +339,23 @@ module Runner =
         )
 
         createEffect (fun () ->
+            shell.Dock.IsEnabled <- not (settingsOpen.Value || editingPlaylistId.Value.IsSome)
+        )
+
+        createEffect (fun () ->
+            let editing = editingPlaylistId.Value |> Option.bind tryFindUserPlaylist
+            shell.EditPlaylist.IsHitTestVisible <- editing.IsSome
+            update
+                shell.EditPlaylist
+                (EditPlaylistModal.view
+                    editing
+                    (fun name -> playlistNameDraft <- name)
+                    onSavePlaylistEdit
+                    onCancelPlaylistEdit)
+        )
+
+        createEffect (fun () ->
             let isOpen = settingsOpen.Value
-            shell.Dock.IsEnabled <- not isOpen
             shell.Settings.IsHitTestVisible <- isOpen
             update
                 shell.Settings

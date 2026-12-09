@@ -129,6 +129,7 @@ module RootViews =
         Playlists : HostControl
         Songs : HostControl
         Settings : HostControl
+        EditPlaylist : HostControl
     }
 
     let shell () =
@@ -138,6 +139,7 @@ module RootViews =
         let playlistHost = HostControl()
         let songsHost = HostControl()
         let settingsHost = HostControl()
+        let editPlaylistHost = HostControl()
 
         let menuBorder = Border(Child = menuHost)
         DockPanel.SetDock(menuBorder, Dock.Top)
@@ -183,10 +185,12 @@ module RootViews =
         dock.Children.Add songsHost |> ignore
 
         settingsHost.IsHitTestVisible <- false
+        editPlaylistHost.IsHitTestVisible <- false
 
         let root = Grid()
         root.Children.Add dock |> ignore
         root.Children.Add settingsHost |> ignore
+        root.Children.Add editPlaylistHost |> ignore
 
         {
             Root = root
@@ -197,4 +201,5 @@ module RootViews =
             Playlists = playlistHost
             Songs = songsHost
             Settings = settingsHost
+            EditPlaylist = editPlaylistHost
         }

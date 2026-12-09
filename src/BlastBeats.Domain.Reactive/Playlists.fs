@@ -22,6 +22,12 @@ module Playlists =
             if playlist.Id = playlistId then { playlist with Name = name } else playlist
         )
 
+    let replace newPlaylist playlists =
+        playlists
+        |> Array.map (fun playlist ->
+            if playlist.Id = newPlaylist.Id then newPlaylist else playlist
+        )
+
     // Append ids that are not already present, keeping the caller's order.
     let addSongs playlistId songIds playlists =
         playlists
