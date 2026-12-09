@@ -4,9 +4,16 @@ open System
 open System.IO
 open System.Text.Json
 open System.Text.Json.Nodes
+open System.Text.Json.Serialization
 open BlastBeats.Domain.Reactive.Types
 
 module AppSettings = 
+    // Unions only: records keep the built-in handling, which tolerates fields missing from older files.
+    let private jsonOptions =
+        let options = JsonSerializerOptions()
+        options.Converters.Add(JsonFSharpConverter(JsonFSharpOptions.Default().WithTypes(JsonFSharpTypes.Unions)))
+        options
+
     let private settingsFilePath appSettings = Path.Combine(appSettings.LocalAppDataPath, APP_SETTINGS_FILENAME)
 
     let private ensureProperty (obj : JsonObject) (name : string) (fallback : unit -> JsonNode) =
@@ -25,13 +32,16 @@ module AppSettings =
         obj.ToJsonString()
 
     let private readSettings jsonString =
-        let settings = JsonSerializer.Deserialize<AppSettings>(ensureDefaults jsonString)
+        let settings = JsonSerializer.Deserialize<AppSettings>(ensureDefaults jsonString, jsonOptions)
         // Older settings files have no DisabledSongIds property, which deserializes to null.
         let disabled =
             if isNull (box settings.DisabledSongIds) then Set.empty else settings.DisabledSongIds
         // Older settings files have no Playlists property, which deserializes to null.
         let playlists =
             if isNull settings.Playlists then [||] else settings.Playlists
+            // Older playlists have no Sorting property, which deserializes to null.
+            |> Array.map (fun playlist ->
+                if isNull playlist.Sorting then { playlist with Sorting = [||] } else playlist)
         { settings with
             Volume = min 100uy settings.Volume
             SongGridColumns = SongGridColumns.normalize settings.SongGridColumns
@@ -71,5 +81,5 @@ module AppSettings =
     let saveAppSettings appSettings =
         let _ = tryCreateDirectory appSettings
         let settingsFilePath = settingsFilePath appSettings
-        let jsonString = JsonSerializer.Serialize<AppSettings> appSettings
+        let jsonString = JsonSerializer.Serialize<AppSettings>(appSettings, jsonOptions)
         File.WriteAllTextAsync(settingsFilePath, jsonString)

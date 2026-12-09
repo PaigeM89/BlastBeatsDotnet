@@ -105,19 +105,7 @@ module SongLoading =
         | ex -> reraise()
 
     let private defaultSorting (songArr : Song array) =
-        songArr
-        |> Array.groupBy (fun s -> s.Artist)
-        |> Array.map (fun (artist, songs) ->
-            let groupedSongs = songs |> Array.groupBy (fun s -> s.Album)
-            let sortedSongsForArtist = 
-                groupedSongs
-                |> Array.map (fun (album, songs) -> album, songs |> Array.sortBy (fun s -> s.TrackNumber))
-                |> Array.sortBy fst
-                |> Array.collect snd
-            artist, sortedSongsForArtist
-        )
-        |> Array.sortBy fst
-        |> Array.collect snd
+        Sorting.sortSongs [| Artist Ascending; Album Ascending; TrackNumber Ascending |] songArr
 
     let loadSongsFromDirectory (rootDir : string) : Task<Song array> =
         Task.Run (fun () ->

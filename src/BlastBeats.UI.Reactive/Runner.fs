@@ -37,6 +37,8 @@ module Runner =
         let settingsOpen = createSignal false
         // Plain mutable so typing in the edit modal does not re-render it.
         let mutable playlistNameDraft = ""
+        // A signal, unlike the name draft, because adding or removing rules re-renders the modal.
+        let sortingDraft = createSignal ([||] : SortValue array)
         let mutable columnLayout = SongGridColumns.defaults
         let mutable layoutSeeded = false
         let mutable layoutFromUser = false
@@ -73,7 +75,7 @@ module Runner =
         let rowsFor playlistId =
             match Playlists.tryFind playlistId masterPlaylist.Peek (AppState.peekPlaylists appState) with
             | None -> [||]
-            | Some playlist -> Playlists.songsInOrder playlist (librarySongs ())
+            | Some playlist -> Playlists.sortedSongs playlist (librarySongs ())
 
         let pinPlayingFromViewing () =
             playingPlaylistId.Value <- Some viewingPlaylistId.Peek
@@ -216,6 +218,7 @@ module Runner =
             match tryFindUserPlaylist playlistId with
             | Some playlist ->
                 playlistNameDraft <- playlist.Name
+                sortingDraft.Value <- playlist.Sorting
                 editingPlaylistId.Value <- Some playlistId
             | None -> ()
 
@@ -228,7 +231,14 @@ module Runner =
         let onSavePlaylistEdit () =
             editingPlaylistId.Peek
             |> Option.bind tryFindUserPlaylist
-            |> Option.iter (fun playlist -> onCommitPlaylistChanges { playlist with Name = playlistNameDraft })
+            |> Option.iter (fun playlist ->
+                onCommitPlaylistChanges { playlist with Name = playlistNameDraft; Sorting = sortingDraft.Peek })
+
+        let onSortingDraftChanged (change : SortValue array -> SortValue array) =
+            let current = sortingDraft.Peek
+            let next = change current
+            if next <> current then
+                sortingDraft.Value <- next
 
         let onCancelPlaylistEdit () =
             editingPlaylistId.Value <- None
@@ -329,7 +339,7 @@ module Runner =
                 | Ready songs ->
                     match Playlists.tryFind viewingId master userPlaylists with
                     | Some playlist ->
-                        Playlists.songsInOrder playlist songs
+                        Playlists.sortedSongs playlist songs
                         |> Array.filter (Playlists.matchesSearch query)
                     | None -> [||]
                 | _ -> Array.empty
@@ -349,7 +359,9 @@ module Runner =
                 shell.EditPlaylist
                 (EditPlaylistModal.view
                     editing
+                    sortingDraft.Value
                     (fun name -> playlistNameDraft <- name)
+                    onSortingDraftChanged
                     onSavePlaylistEdit
                     onCancelPlaylistEdit)
         )

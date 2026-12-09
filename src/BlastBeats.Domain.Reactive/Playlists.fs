@@ -70,13 +70,18 @@ module Playlists =
             || contains song.Album
             || song.Genres |> List.exists contains
 
-    let songsInOrder playlist (librarySongs : Song array) =
+    let songsInAddedOrder playlist (librarySongs : Song array) =
         let byId =
             librarySongs
             |> Array.map (fun s -> s.Id, s)
             |> Map.ofArray
         playlist.SongIds
         |> Array.choose (fun id -> Map.tryFind id byId)
+
+    // SongIds stays in addition order; sorting is only applied on read so clearing the rules restores it.
+    let sortedSongs playlist (librarySongs : Song array) =
+        songsInAddedOrder playlist librarySongs
+        |> Sorting.sortSongs playlist.Sorting
 
     let tryGetFirstSong (isEnabled : Song -> bool)  songs = songs |> Seq.tryFind isEnabled
 
